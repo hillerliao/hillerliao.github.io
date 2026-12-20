@@ -1,0 +1,1 @@
+{"dependencies":{"@astrojs/rss":"4.0.20","@astrojs/sitemap":"3.7.8","astro":"7.5.2"},"devDependencies":{"pagefind":"1.6.0"},"engines":{"node":">=20"},"name":"zhihai-me","private":true,"scripts":{"build":"astro build && pagefind --site dist","check":"astro check","dev":"astro dev","preview":"astro preview"},"type":"module","version":"2.0.0"}

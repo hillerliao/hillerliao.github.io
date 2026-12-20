@@ -1,7 +1,6 @@
-pelican-themes
-output
+node_modules/
+dist/
+.astro/
 .DS_Store
 __pycache__/
-Makefile
-tasks.py
 .venv*

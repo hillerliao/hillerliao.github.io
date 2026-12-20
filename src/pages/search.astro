@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="搜索" description="站内搜索全部文章。">
+  <section class="page-head">
+    <div class="kicker">SEARCH</div>
+    <h1>搜索</h1>
+    <p class="intro">搜全部文章的标题和正文。</p>
+  </section>
+  <div class="search-box" style="margin-top:24px">
+    <div id="search"></div>
+    <p class="note" id="search-fallback" hidden>
+      搜索索引在构建后生成（Pagefind）。本地开发时请先运行 <code>npm run build</code> 再预览，或直接看<a
+        href="/archive/"
+        style="text-decoration:underline">旧档案</a
+      >。
+    </p>
+  </div>
+  <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof PagefindUI === 'undefined') {
+        document.getElementById('search-fallback').hidden = false;
+        return;
+      }
+      const ui = new PagefindUI({ element: '#search', showSubResults: true, translations: { placeholder: '搜文章…' } });
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) ui.triggerSearch(q);
+    });
+  </script>
+</Base>

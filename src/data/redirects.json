@@ -1,0 +1,212 @@
+[
+  {
+    "from": "/aoktqb.html",
+    "to": "/posts/icbc-asia-account-experience/",
+    "title": "开通工银亚洲账户的经历"
+  },
+  {
+    "from": "/aqhic9.html",
+    "to": "/posts/symbian-s60v3-experience/",
+    "title": "玩转四方sybian s60v3体验报告"
+  },
+  {
+    "from": "/automated-pelican-publishment.html",
+    "to": "/posts/automated-pelican-publishment/",
+    "title": "尝试让 Pelican 博客的部分发布步骤自动化"
+  },
+  {
+    "from": "/blog20231219.html",
+    "to": "/posts/abandon-flomo-with-a-script/",
+    "title": "一个简单脚本，让我抛弃笔记软件flomo"
+  },
+  {
+    "from": "/control-wifi-to-raise-productivity.html",
+    "to": "/posts/control-wifi-to-raise-productivity/",
+    "title": "让上网变得麻烦一点 效率就能提高一点"
+  },
+  {
+    "from": "/cvplkz.html",
+    "to": "/posts/close-to-the-money/",
+    "title": "我理解的「离钱近」"
+  },
+  {
+    "from": "/deploy-flask-project-on-android.html",
+    "to": "/posts/deploy-flask-project-on-android/",
+    "title": "部署Flask项目到手机上 并供外网访问"
+  },
+  {
+    "from": "/dzpxkg.html",
+    "to": "/posts/daily-reference-profit-loss/",
+    "title": "今日参考盈亏该如何计算"
+  },
+  {
+    "from": "/e843.html",
+    "to": "/posts/e843/",
+    "title": "E843，高效利用微信学英语、看新闻的小工具"
+  },
+  {
+    "from": "/fix-chinese-characters-included-url-bug-in-vercel.html",
+    "to": "/posts/fix-chinese-characters-included-url-bug-in-vercel/",
+    "title": "Vercel 环境无法正常请求带中文字符URL的问题排查"
+  },
+  {
+    "from": "/gc9osg.html",
+    "to": "/posts/ib-paper-trading-programmatic/",
+    "title": "如何通过IB模拟账号体验程序化交易"
+  },
+  {
+    "from": "/guide-for-joining-cbnn-group.html",
+    "to": "/posts/guide-for-joining-cbnn-group/",
+    "title": "财报牛牛「个股群」入群指南"
+  },
+  {
+    "from": "/hermes-agent-execution-success-verification.html",
+    "to": "/posts/hermes-agent-execution-success-verification/",
+    "title": "我不再相信AI Agent说的「执行成功」了"
+  },
+  {
+    "from": "/hermes-agent-picoclaw-upgrade-guide.html",
+    "to": "/posts/hermes-agent-picoclaw-upgrade-guide/",
+    "title": "养虾太累？让爱马仕接手，从升级到备份全包"
+  },
+  {
+    "from": "/how-to-practice-thinking-in-english.html",
+    "to": "/posts/how-to-practice-thinking-in-english/",
+    "title": "如何训练你的大脑用英语思考"
+  },
+  {
+    "from": "/hr3mpx.html",
+    "to": "/posts/series-65-exam-review/",
+    "title": "我是如何复习迎考 Series 65 的"
+  },
+  {
+    "from": "/hxz52w.html",
+    "to": "/posts/tmall-genie-news-experience/",
+    "title": "天猫精灵智能音箱新闻收听体验报告"
+  },
+  {
+    "from": "/install-openclaw-on-old-phone-with-termux.html",
+    "to": "/posts/install-openclaw-on-old-phone-with-termux/",
+    "title": "用你的旧手机运行 OpenClaw，省下买服务器的钱"
+  },
+  {
+    "from": "/ji-yu-gu-shi-ci-ming-yan-ming-pian-ying-yong-xu-qiu-fen-xi.html",
+    "to": "/posts/poem-app-requirements/",
+    "title": "基于古诗词名言名篇应用需求分析"
+  },
+  {
+    "from": "/mei-zhou-wu-tian-ying-yu-xue-xi-fa.html",
+    "to": "/posts/five-day-english-learning-plan/",
+    "title": "每周五天英语学习法"
+  },
+  {
+    "from": "/n8n-cron-trigger-utc-timezone-issue.html",
+    "to": "/posts/n8n-cron-trigger-utc-timezone-issue/",
+    "title": "n8n Cron Trigger 使用 UTC 时区的坑：一次完整排查与解决记录"
+  },
+  {
+    "from": "/openclaw-anki.html",
+    "to": "/posts/openclaw-anki/",
+    "title": "OpenClaw + Anki: 龙虾又接管了一款软件"
+  },
+  {
+    "from": "/openclaw-duan-yong-ping-monitor.html",
+    "to": "/posts/openclaw-duan-yong-ping-monitor/",
+    "title": "段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操）"
+  },
+  {
+    "from": "/openclaw-hermes-agent-web-scraping.html",
+    "to": "/posts/openclaw-hermes-agent-web-scraping/",
+    "title": "OpenClaw 老是访问不了网页？试试 Hermes Agent"
+  },
+  {
+    "from": "/openclaw-multi-agent-tutorial.html",
+    "to": "/posts/openclaw-multi-agent-tutorial/",
+    "title": "OpenClaw多Agent配置实战（多BOT版）"
+  },
+  {
+    "from": "/openclaw-yijiangnan-bathroom.html",
+    "to": "/posts/openclaw-yijiangnan-bathroom/",
+    "title": "我让 OpenClaw 把《忆江南》贴在卫生间 提醒孩子背古诗"
+  },
+  {
+    "from": "/openrouter-free-model-monitor-lobster.html",
+    "to": "/posts/openrouter-free-model-monitor/",
+    "title": "用 龙虾🦞 监控 OpenRouter 免费模型上新"
+  },
+  {
+    "from": "/prevent-openclaw-from-filling-up-your-disk.html",
+    "to": "/posts/prevent-openclaw-from-filling-up-your-disk/",
+    "title": "我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死"
+  },
+  {
+    "from": "/publish-pelican-to-ghp.html",
+    "to": "/posts/publish-pelican-to-ghp/",
+    "title": "如何发布 pelican 到 github pages"
+  },
+  {
+    "from": "/qugakt.html",
+    "to": "/posts/wechat-longyan-lecture-reminder/",
+    "title": "如何实现微信接收龙岩学院讲座提醒"
+  },
+  {
+    "from": "/randomly-show-a-word-on-ios-lockscreen.html",
+    "to": "/posts/randomly-show-a-word-on-ios-lockscreen/",
+    "title": "免装单词App，在 iPhone 锁屏随机显示单词"
+  },
+  {
+    "from": "/rcgvbw.html",
+    "to": "/posts/old-computer-ubuntu-notes/",
+    "title": "旧电脑安装 Ubuntu 折腾记"
+  },
+  {
+    "from": "/rmgp29.html",
+    "to": "/posts/ibpy-tutorial/",
+    "title": "ibpy-tutorial"
+  },
+  {
+    "from": "/rssfilter-on-aliyun-cf.html",
+    "to": "/posts/rssfilter-on-aliyun-cf/",
+    "title": "阿里云函数版 RSS 过滤器上线"
+  },
+  {
+    "from": "/sql-to-csv-converterwei-chan-pin-huo-yun-ying-ren-yuan-da-zao-de-shu-ju-ge-shi-zhuan-huan-li-qi.html",
+    "to": "/posts/sql-to-csv-converter/",
+    "title": "SQL to CSV Converter：为产品或运营人员打造的数据格式转换利器"
+  },
+  {
+    "from": "/termux-frpc-openclaw-auto-restart.html",
+    "to": "/posts/termux-frpc-openclaw-auto-restart/",
+    "title": "Termux 环境下 frpc 和 OpenClaw 服务保活方案"
+  },
+  {
+    "from": "/termux-frpc-openclaw-service-survival.html",
+    "to": "/posts/termux-frpc-openclaw-service-survival/",
+    "title": "Termux 环境下 frpc 和 OpenClaw 服务保活方案"
+  },
+  {
+    "from": "/termux-hermes-agent-install-guide.html",
+    "to": "/posts/termux-hermes-agent-install-guide/",
+    "title": "不仅龙虾，旧手机也能跑 Hermes Agent（安装实录）"
+  },
+  {
+    "from": "/urffxs.html",
+    "to": "/posts/product-list-design-points/",
+    "title": "产品设计之列表设计要点"
+  },
+  {
+    "from": "/wbmnod.html",
+    "to": "/posts/send-website-content-to-wechat-group/",
+    "title": "如何将网站的内容发送到微信群"
+  },
+  {
+    "from": "/what-is-cai-bao-niu-niu.html",
+    "to": "/posts/what-is-cai-bao-niu-niu/",
+    "title": "财报牛牛能为你做什么"
+  },
+  {
+    "from": "/xs32su.html",
+    "to": "/posts/learn-words-with-slack-like-app/",
+    "title": "利用类Slack软件背单词"
+  }
+]

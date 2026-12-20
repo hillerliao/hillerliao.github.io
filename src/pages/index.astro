@@ -1,0 +1,106 @@
+---
+import Base from '../layouts/Base.astro';
+import { COLUMNS, getPosts, postUrl, formatDate, columnName, type ColumnKey } from '../lib/posts';
+
+const posts = await getPosts();
+const latest = posts.slice(0, 8);
+const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))].sort((a, b) => b - a);
+const yearCount = (y: number) => posts.filter((p) => p.data.date.getFullYear() === y).length;
+
+// 每栏代表作（按 slug 挑，缺失时退回该栏最新文章）
+const FEATURED: Record<ColumnKey, string[]> = {
+  ai: ['openclaw-anki', 'hermes-agent-execution-success-verification', 'install-openclaw-on-old-phone-with-termux'],
+  family: ['daily-reference-profit-loss', 'icbc-asia-account-experience', 'ib-paper-trading-programmatic'],
+  dad: ['openclaw-yijiangnan-bathroom', 'poem-app-requirements', 'how-to-practice-thinking-in-english'],
+};
+const columnPosts = (key: ColumnKey) => posts.filter((p) => p.data.column === key);
+const featured = (key: ColumnKey) => {
+  const picked = FEATURED[key]
+    .map((slug) => posts.find((p) => p.id === slug))
+    .filter(Boolean);
+  return (picked.length ? picked : columnPosts(key).slice(0, 3)) as typeof posts;
+};
+const archiveEras = [
+  { label: '2010s', text: '手机、产品与互联网' },
+  { label: '2020s 初', text: '工具、自动化与投资' },
+  { label: '2025', text: '脚本与数据处理' },
+  { label: '2026', text: 'Agent 进家门' },
+];
+---
+
+<Base title="廖智海">
+  <section class="hero">
+    <div class="kicker">ZHIHAI.ME · 个人博客</div>
+    <h1>折腾 AI 的奶爸</h1>
+    <p class="sub">
+      把 AI 用进真实生活——管钱、带娃、过日子。这里不测评工具，只记录一个家庭里真正在跑的东西：哪里好用，哪里翻车，账最后怎么算。
+    </p>
+    <div class="now">
+      <div><b>现在在折腾</b>让 Agent 进家门干活</div>
+      <div><b>每月在做</b>家庭账房月度复盘</div>
+      <div><b>陪孩子在做</b>英语启蒙与读历史</div>
+    </div>
+  </section>
+
+  <h2 class="section-title">三条线</h2>
+  <p class="lead">不按技术分类，按生活分类。进来的人先认人，再找文章。</p>
+  <section class="grid">
+    {
+      (Object.keys(COLUMNS) as ColumnKey[]).map((key) => (
+        <div class="col" style={`border-top-color:${COLUMNS[key].color}`}>
+          <h3>
+            <a href={COLUMNS[key].path}>{COLUMNS[key].name}</a>
+          </h3>
+          <span class="count">{columnPosts(key).length} 篇</span>
+          <p>{COLUMNS[key].blurb}</p>
+          <ul>
+            {featured(key).map((p) => (
+              <li>
+                <a href={postUrl(p)}>{p.data.title}</a>
+              </li>
+            ))}
+          </ul>
+          <a class="more" href={COLUMNS[key].path}>
+            全部文章 →
+          </a>
+        </div>
+      ))
+    }
+  </section>
+
+  <h2 class="section-title">最新文章</h2>
+  <p class="lead">按时间排，不堆满首页。旧文在下面有自己的位置。</p>
+  <section class="post-list">
+    {
+      latest.map((p) => (
+        <article>
+          <time datetime={formatDate(p.data.date)}>{formatDate(p.data.date)}</time>
+          <div>
+            <h3>
+              <a href={postUrl(p)}>{p.data.title}</a>
+            </h3>
+            {p.data.description && <p class="desc">{p.data.description}</p>}
+          </div>
+          <span class="tag">{columnName(p)}</span>
+        </article>
+      ))
+    }
+  </section>
+
+  <h2 class="section-title">旧档案</h2>
+  <p class="lead">{posts.length} 篇文章不删。它们是时间线：从塞班手机，一路写到 AI Agent。</p>
+  <section class="archive-grid">
+    {
+      archiveEras.map((era) => (
+        <a href="/archive/">
+          <b>{era.label}</b>
+          <p>{era.text}</p>
+        </a>
+      ))
+    }
+  </section>
+  <p class="lead" style="margin-top:18px">
+    按年份：{years.map((y) => `${y}（${yearCount(y)}）`).join(' · ')}，
+    <a href="/archive/" style="text-decoration:underline">看完整时间线 →</a>
+  </p>
+</Base>
