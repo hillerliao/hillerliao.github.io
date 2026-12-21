@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>部署Flask项目到手机上 并供外网访问 · 廖智海</title><meta name="description" content="为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"><link rel="canonical" href="https://zhihai.me/posts/deploy-flask-project-on-android/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="部署Flask项目到手机上 并供外网访问 · 廖智海"><meta property="og:description" content="为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/deploy-flask-project-on-android/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker"><a href="/archive/">旧档案</a></div><h1>部署Flask项目到手机上 并供外网访问</h1><div class="post-meta"><time datetime="2021-11-29">2021-11-29</time><span>旧档案</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#需求缘起">需求缘起</a></li><li><a href="#部署方案">部署方案</a></li><li><a href="#配置服务器aid-learning">配置「服务器」Aid Learning</a></li><li><a href="#部署项目">部署项目</a></li><li class="depth-3"><a href="#生成-ssh-密钥">生成 ssh 密钥</a></li><li class="depth-3"><a href="#拉取项目代码">拉取项目代码</a></li><li class="depth-3"><a href="#本地测试运行">本地测试运行</a></li><li class="depth-3"><a href="#uwsgi-配置文件">uwsgi 配置文件</a></li><li><a href="#配置nginx">配置Nginx</a></li><li class="depth-3"><a href="#安装nginx">安装Nginx</a></li><li class="depth-3"><a href="#nginx配置文件">Nginx配置文件</a></li><li><a href="#开启supervisor服务">开启Supervisor服务</a></li><li class="depth-3"><a href="#安装supervisor">安装supervisor</a></li><li class="depth-3"><a href="#supervisor-配置文件">Supervisor 配置文件</a></li><li class="depth-3"><a href="#启动supersivor">启动Supersivor</a></li><li><a href="#配置内网穿透">配置内网穿透</a></li><li class="depth-3"><a href="#配置映射关系">配置映射关系</a></li><li class="depth-3"><a href="#安装花生壳内网版-app">安装花生壳内网版 App</a></li><li><a href="#代理访问非必须">代理访问(非必须)</a></li><li><a href="#日常运维">日常运维</a></li><li class="depth-3"><a href="#重启服务">重启服务</a></li></ul></nav><div class="prose"><p><em>为什么写这篇文章？本需求的实现将之前折腾的几个服务综合起来，链条比较长，记录之，备忘。</em></p>
+<h2 id="需求缘起">需求缘起</h2>
+<p>有一个抓取微信公众号文章生成 RSS 地址的 Flask 项目RSSHub-python，本地运行没什么问题，一旦部署到服务器上，秒秒钟被数据源网站搜狗给封杀了。</p>
+<p>从两种环境的不同结果来看，本地运行没有问题可能是因为本地出口 IP 没有被封杀。顺着这个思路，如果把服务部署在本地，并保证持续不断地运行，即可避免被封杀的悲剧。</p>
+<p>但本地化部署需要解决被外网访问的问题。电脑不适合一直开着，购买树莓派之类的硬件设备需要花钱，而且过往经历告诉我，树莓派大部分时候只是用来吃灰。综合考虑，我决定用闲置的安卓机OnePlus 2作为服务器运行服务，还能省省电。而要让外网能访问，可以借助内网穿透来实现。</p>
+<p>简单说，需要准备一台OS版本至少在6.0以上的Android手机。本文以 Android 版本为 10的Redmi 10X 为例进行介绍。</p>
+<h2 id="部署方案">部署方案</h2>
+<p><img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1637474979948-88ed5582-7cad-4b70-ad69-fd8e83e9eea3.png#height=440&amp;id=uf821016d&amp;originHeight=880&amp;originWidth=1539&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=96230&amp;status=done&amp;style=shadow&amp;title=&amp;width=769.5" alt="image.png">
+我实际的部署方案如上图所示，用到了几个第三方服务，除了阿里云服务器，其他都是免费就能搞定。
+关键点：</p>
+<ul>
+<li>借助名字叫做 Aid Learning 的安卓 App 作为服务器环境，在服务器内部署 Flask 项目，并用 Supervisor 保证服务运行的稳定性；</li>
+<li>然后借助花生壳内网版作内网穿透，让服务支持外网访问；</li>
+<li>由于公司网络禁用了花生壳的服务，需要借助SS服务作为正向代理，通过 SS 客户端将访问花生壳的服务转换为访问阿里云服务器。如果本地网络不禁用花生壳内网穿透服务，这一步可以省略，一分钱都不用花。</li>
+</ul>
+<h2 id="配置服务器aid-learning">配置「服务器」Aid Learning</h2>
+<p>要 Android 变成服务器，我们需要借助一个叫做「Aid Learning」的 App（最新版已更名为 AidLux ，查找网络资料时两个关键词都可以试试），可以从<a href="http://www.aidlearning.net/">官网</a>下载。撰写本文时一开始想用<a href="https://www.aidlux.com/apk/AidLux_1.0a.apk">1.0a</a>，结果遇到各种坑，换回0.86b2f4版本（可以通过酷安下载历史版本）。</p>
+<p>安装成功后参考教程进行一些<a href="https://dontkillmyapp.com/xiaomi">设置</a>，包括开启自动启动、常驻后台等，以确保App能持续在后台运行。</p>
+<p>或者安装 <a href="https://termux.com/">Termux</a> App 也可以达到同样目的。Termux 的优点是环境干净，占用存储空间小，自己想装什么就自行安装；缺点是需要自行配置各种环境依赖，配置过程往往会碰到各种各样的依赖问题，掉进坑里的感觉会把人逼疯。可以把App理解为一台 Linux 服务器，两个 APP 好比是Ubuntu 和Arch Linux之别。
+<img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1637505262582-a9c92bec-008a-47d0-9e18-c06c0f3ae0b2.png#height=439&amp;id=fi2tX&amp;originHeight=994&amp;originWidth=462&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=1836966&amp;status=done&amp;style=stroke&amp;title=&amp;width=204" alt="20211121_222306.png">
+上图：手机号登录，省得以后打开APP时老提示登录。当然这个步骤不是强制的，可以选择跳过。</p>
+<p>首次运行APP 时，由于初始化任务的执行，会请求网络下载一些东西，速度比较慢，可能耗时数分钟。如果需要节省流量，记得在 WIFI 环境下操作。
+<img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1637505980097-2aa0a7c7-a21f-44d4-a55a-57dd84dd146b.png#height=440&amp;id=ue7b0ca5b&amp;originHeight=880&amp;originWidth=396&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=150917&amp;status=done&amp;style=none&amp;title=&amp;width=198" alt="image.png">
+默认登录的是 root 用户，未设置密码，可以设置一个 root 用户的密码：打开 APP 内的终端，切换到全屏模式，输入命令 <code>passwd root</code>，按界面提示输入两次密码，设置成功。
+<img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1637506748306-153cc560-5584-4e71-a92f-4c6e276995e7.png#height=440&amp;id=u401acc46&amp;originHeight=880&amp;originWidth=396&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=78958&amp;status=done&amp;style=none&amp;title=&amp;width=198" alt="image.png">
+为方便输入命令行命令，可以通过电脑远程访问服务器(Aidlux)：打开服务器上的终端，输入命令 <code>ifconfig</code> ，确认服务器的 ip 地址，如我的手机为 172.16.99.125。</p>
+<p>保证手机与电脑在同一个WIFI 网络，通过电脑终端远程登录该服务器，注意端口为 <strong>9022</strong>。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>ssh demo@192.168.1.9 -p 9022</span></span>
+<span class="line"><span># 密码为demo</span></span></code></pre>
+<p>更新软件包列表，并安装一些常用工具，如 git 等。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">apt</span><span style="color:#032F62"> update</span></span>
+<span class="line"><span style="color:#6F42C1">apt</span><span style="color:#032F62"> install</span><span style="color:#032F62"> git</span></span></code></pre>
+<h2 id="部署项目">部署项目</h2>
+<h3 id="生成-ssh-密钥">生成 ssh 密钥</h3>
+<p>获取项目代码拉取权限</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 生成密钥 ssh-keygen</span></span>
+<span class="line"><span style="color:#6F42C1">ssh-keygen</span></span>
+<span class="line"><span style="color:#005CC5">cd</span><span style="color:#032F62"> /root/.ssh</span></span>
+<span class="line"><span style="color:#6A737D"># 复制 id_rsa.pub 文件中的字符。</span></span>
+<span class="line"><span style="color:#6A737D"># 将公钥添加到 github.进入 https://github.com/settings/keys，</span></span>
+<span class="line"><span style="color:#6A737D"># 创建新的 SSH key，填入刚才复制的公钥字符。 </span></span></code></pre>
+<h3 id="拉取项目代码">拉取项目代码</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 回到服务器，拉取项目代码</span></span>
+<span class="line"><span style="color:#005CC5">cd</span><span style="color:#032F62"> /opt</span></span>
+<span class="line"><span style="color:#6F42C1">git</span><span style="color:#032F62"> clone</span><span style="color:#032F62"> git@github.com:hillerliao/RSSHub-python.git</span></span></code></pre>
+<h3 id="本地测试运行">本地测试运行</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 进入项目文件夹</span></span>
+<span class="line"><span style="color:#005CC5">cd</span><span style="color:#032F62"> /opt/RSSHub-python</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 修改pip镜像源</span></span>
+<span class="line"><span style="color:#6F42C1">mkdir</span><span style="color:#032F62"> ~/.config/pip</span></span>
+<span class="line"><span style="color:#6F42C1">touch</span><span style="color:#032F62"> ~/.config/pip/pip.config</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 修改 pip.config 内容为</span></span>
+<span class="line"><span style="color:#032F62">```</span><span style="color:#6F42C1">pip.config内容</span></span>
+<span class="line"><span style="color:#032F62">[global]</span></span>
+<span class="line"><span style="color:#6F42C1">index-url</span><span style="color:#032F62"> = https://mirrors.aliyun.com/pypi/simple</span></span></code></pre>
+<h1 id="安装-pipenv也可以用-apt-install-pipenv-安装但版本比较旧">安装 pipenv。也可以用 apt install pipenv 安装，但版本比较旧</h1>
+<p>pip install pipenv</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># 安装</span></span>
+<span class="line"><span>whereis pipenv </span></span>
+<span class="line"><span># 得到 /usr/local/bin/pipenv</span></span>
+<span class="line"><span># 创建软连接</span></span>
+<span class="line"><span>ln -s /usr/local/bin/pipenv /usr/bin/pipenv</span></span></code></pre>
+<h1 id="创建python-虚拟环境">创建Python 虚拟环境。</h1>
+<h1 id="我用android-11的红米手机尝试会报错用android-6-的-oneplus-2手机不报错">我用Android 11的红米手机尝试会报错，用Android 6 的 OnePlus 2手机不报错</h1>
+<h1 id="提示oserror-cannot-find-path-to-android-app-folder">提示「OSError: Cannot find path to android app folder」</h1>
+<p>cd /opt/RSSHub-python
+pipenv install</p>
+<h1 id="记下虚拟环境位置后续-uwsgi-配置文件里会用到">记下虚拟环境位置，后续 uwsgi 配置文件里会用到</h1>
+<h1 id="rootuserdemolocalsharevirtualenvsrsshub-python-e4f4slqi">/root/User/demo/.local/share/virtualenvs/RSSHub-python-e4f4sLQi</h1>
+<h1 id="验证本地运行是否正常">验证本地运行是否正常</h1>
+<p>flask run</p>
+<h1 id="如果确实依赖包就手动安装如-dotenv">如果确实依赖包，就手动安装，如 dotenv</h1>
+<p>pip install python-dotenv</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>## 配置 uwsgi 服务</span></span>
+<span class="line"><span>### 安装 uwsgi</span></span>
+<span class="line"><span>```bash</span></span>
+<span class="line"><span># 需要在root用户下运行</span></span>
+<span class="line"><span>pip install uwsgi</span></span></code></pre>
+<h3 id="uwsgi-配置文件">uwsgi 配置文件</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># uwsgi --ini {current_file_path_and_name}</span></span>
+<span class="line"><span style="color:#24292E">[uwsgi]</span></span>
+<span class="line"><span style="color:#6F42C1">http</span><span style="color:#032F62"> =</span><span style="color:#032F62"> 127.0.0.1:5000</span></span>
+<span class="line"><span style="color:#6F42C1">processes</span><span style="color:#032F62"> =</span><span style="color:#005CC5"> 4</span></span>
+<span class="line"><span style="color:#6F42C1">threads</span><span style="color:#032F62"> =</span><span style="color:#005CC5"> 2</span></span>
+<span class="line"><span style="color:#24292E">; </span><span style="color:#6F42C1">plugins</span><span style="color:#032F62"> =</span><span style="color:#032F62"> python3</span></span>
+<span class="line"><span style="color:#6F42C1">master</span><span style="color:#032F62"> =</span><span style="color:#005CC5"> true</span></span>
+<span class="line"><span style="color:#6A737D"># 启动主进程，来管理其他进程，其它的uwsgi进程都是这个master进程的子进程，如果kill这个master进程，相当于重启所有的uwsgi进程。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">chdir</span><span style="color:#032F62"> =</span><span style="color:#032F62"> /opt/RSSHub-python</span></span>
+<span class="line"><span style="color:#6A737D"># 在app加载前切换到当前目录， 指定运行目录 </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">wsgi-file</span><span style="color:#032F62"> =</span><span style="color:#032F62"> wsgi.py</span></span>
+<span class="line"><span style="color:#6A737D">#virtualenv = /root/.local/share/virtualenvs/RSSHub-python-e4f4sLQi</span></span>
+<span class="line"><span style="color:#6F42C1">virtualenv</span><span style="color:#032F62"> =</span><span style="color:#032F62"> /usr/bin/python</span></span>
+<span class="line"><span style="color:#6A737D"># pythonpath = /opt/RSSHub-python</span></span>
+<span class="line"><span style="color:#6A737D">#上面的pythonpath需要换成刚才你自己创建的应用的目录</span></span>
+<span class="line"><span style="color:#6A737D"># module = rsshub</span></span>
+<span class="line"><span style="color:#6F42C1">callable</span><span style="color:#032F62"> =</span><span style="color:#032F62"> app</span></span>
+<span class="line"><span style="color:#6F42C1">memory-report</span><span style="color:#032F62"> =</span><span style="color:#005CC5"> true</span></span>
+<span class="line"><span style="color:#6A737D">#py-autoreload = 1 ##监控python模块mtime来触发重载 (只在开发时使用)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">#daemonize = /var/log/uwsgi/rsshub-python.log</span></span>
+<span class="line"><span style="color:#6A737D"># 使进程在后台运行，并将日志打到指定的日志文件或者udp服务器</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">touch-reload</span><span style="color:#032F62"> =</span><span style="color:#032F62"> /opt/RSSHub-python</span></span>
+<span class="line"><span style="color:#6A737D"># 表示要监听的文件路径，当要监听的文件路径下的文件发生变化的时候自动重新加载服务。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">lazy-apps</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#6A737D"># 在每个worker而不是master中加载应用</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">vacuum</span><span style="color:#032F62"> =</span><span style="color:#005CC5"> true</span></span>
+<span class="line"><span style="color:#6A737D"># 当服务退出的时候自动删除unix socket文件和pid文件。</span></span></code></pre>
+<h2 id="配置nginx">配置Nginx</h2>
+<h3 id="安装nginx">安装Nginx</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>apt install nginx</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>#查看Nginx状态</span></span>
+<span class="line"><span>service nginx status</span></span></code></pre>
+<h3 id="nginx配置文件">Nginx配置文件</h3>
+<p>创建配置文件  <code>touch /etc/nginx/conf.d/rsshub.conf</code>，通过 nano 命令编辑该文件。具体配置如下：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">server</span><span style="color:#032F62"> {</span></span>
+<span class="line"><span style="color:#6F42C1">      listen</span><span style="color:#005CC5"> 9080</span><span style="color:#24292E">;</span></span>
+<span class="line"><span style="color:#6F42C1">      server_name</span><span style="color:#24292E"> [域名];</span></span>
+<span class="line"><span style="color:#6F42C1">      location</span><span style="color:#032F62"> /</span><span style="color:#032F62"> {</span></span>
+<span class="line"><span style="color:#6F42C1">              include</span><span style="color:#032F62"> uwsgi_params</span><span style="color:#24292E">;</span></span>
+<span class="line"><span style="color:#6A737D">              #uwsgi_pass 127.0.0.1:5000;</span></span>
+<span class="line"><span style="color:#6F42C1">	      			proxy_pass</span><span style="color:#032F62"> http://127.0.0.1:5000</span><span style="color:#24292E">;</span></span>
+<span class="line"><span style="color:#6F42C1">              uwsgi_read_timeout</span><span style="color:#005CC5"> 120</span><span style="color:#24292E">;</span></span>
+<span class="line"><span style="color:#24292E">      }</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<p>保存好配置文件，并进行测试  <code>service nginx -t</code></p>
+<p>重新加载Nginx服务 <code>service nginx reload</code></p>
+<h2 id="开启supervisor服务">开启Supervisor服务</h2>
+<h3 id="安装supervisor">安装supervisor</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># 安装supervisor</span></span>
+<span class="line"><span>apt install supervisor</span></span></code></pre>
+<h3 id="supervisor-配置文件">Supervisor 配置文件</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 文件位置：/etc/supervisor/conf.d/rsshub.conf</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">[program:rsshub_python]</span></span>
+<span class="line"><span style="color:#24292E">command</span><span style="color:#D73A49">=</span><span style="color:#032F62">/home/lxf/.local/bin/uwsgi</span><span style="color:#6F42C1"> --ini</span><span style="color:#032F62"> /opt/RSSHub-python/uwsgi.ini</span></span>
+<span class="line"><span style="color:#24292E">user</span><span style="color:#D73A49">=</span><span style="color:#032F62">lxf</span></span>
+<span class="line"><span style="color:#24292E">autorestart</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#24292E">autostart</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#24292E">startretries</span><span style="color:#D73A49">=</span><span style="color:#032F62">3</span></span>
+<span class="line"><span style="color:#24292E">redirect_stderr</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#24292E">startsecs</span><span style="color:#D73A49">=</span><span style="color:#032F62">5</span></span>
+<span class="line"><span style="color:#6A737D">#↓注意需要创建这个日志文件</span></span>
+<span class="line"><span style="color:#24292E">stdout_logfile</span><span style="color:#D73A49">=</span><span style="color:#032F62">/var/log/uwsgi/supervisor.log</span><span style="color:#24292E"> </span></span>
+<span class="line"><span style="color:#24292E">stopasgroup</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#24292E">killasgroup</span><span style="color:#D73A49">=</span><span style="color:#032F62">true</span></span>
+<span class="line"><span style="color:#24292E">priority</span><span style="color:#D73A49">=</span><span style="color:#032F62">999</span></span></code></pre>
+<h3 id="启动supersivor">启动Supersivor</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># 启动supervisor</span></span>
+<span class="line"><span>service supervisor start</span></span></code></pre>
+<h2 id="配置内网穿透">配置内网穿透</h2>
+<h3 id="配置映射关系">配置映射关系</h3>
+<p>在花生壳内网穿透服务后台<a href="https://console.hsk.oray.com/parts">配置中心</a>开启 HTTP 映射服务；
+接着在内网穿透菜单填写配置信息，其中：</p>
+<ul>
+<li>内网主机：为上文服务器内通过<code>ifconfig</code> 命令获取到的ip；</li>
+<li>内网端口：为9080（aid learning默认的http端口）。</li>
+</ul>
+<p><img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1638106924932-113da602-2430-419a-b4a5-3f84029e10de.png#height=275&amp;id=uf78ea94b&amp;originHeight=867&amp;originWidth=1578&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=105038&amp;status=done&amp;style=shadow&amp;title=&amp;width=500" alt="image.png"></p>
+<h3 id="安装花生壳内网版-app">安装花生壳内网版 App</h3>
+<p>apk文件可以通过<a href="https://www.wandoujia.com/apps/7956016">豌豆荚</a>下载，官网比较凌乱，没找到下载入口；
+安装后登录花生壳账号，诊断一下，预期是正常连接；
+访问花生壳内网穿透服务后台的外网域名，即可访问到Nginx默认页面：
+<img src="https://cdn.nlark.com/yuque/0/2021/png/147312/1638149455953-acb7d41a-9f11-446a-9c6c-2fcffa63f3e8.png#clientId=u7beefe37-88dc-4&amp;from=paste&amp;height=144&amp;id=u7770bb69&amp;originHeight=287&amp;originWidth=591&amp;originalType=binary&amp;ratio=1&amp;rotation=0&amp;showTitle=false&amp;size=31776&amp;status=done&amp;style=shadow&amp;taskId=ub24d638c-e9d2-430a-ab0c-ca3c8e6231c&amp;title=&amp;width=295.5" alt="image.png"></p>
+<h2 id="代理访问非必须">代理访问(非必须)</h2>
+<p>有的公司网络监控会将花生壳、todesk等内网穿透性质的服务在域名层面进行封禁，所以可能需要正向代理来突破限制。</p>
+<p>这里我们借助小火箭，在阿里云服务器上部署ss-server端。为简化部署，通过docker方式进行。考虑到安全问题，本文不详述部署过程。</p>
+<h2 id="日常运维">日常运维</h2>
+<h3 id="重启服务">重启服务</h3>
+<p>手机没电了，重新充电，怎么重启服务？
+依次启动几个APP，包括：</p>
+<ul>
+<li>开启代理软件 SS</li>
+<li>开启内网穿透App“ 花生壳内网版”</li>
+<li>重启‘服务器’</li>
+<li>启动nginx <code>service nginx start</code></li>
+<li>启动supervisor服务。此时会自动启动 uwsgi 服务。</li>
+</ul>
+<p>总体还算比较稳定，出现过一次花生壳内网版APP崩溃的情况。</p>
+<p>首发在<a href="https://www.yuque.com/hillerliao/zhihai.me/mtx53r">语雀</a></p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=%E6%95%99%E7%A8%8B">教程</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/wechat-longyan-lecture-reminder/"><span class="label">← 上一篇（更早）</span><div class="t">如何实现微信接收龙岩学院讲座提醒</div></a><a class="next" href="/posts/publish-pelican-to-ghp/"><span class="label">下一篇（更新）→</span><div class="t">如何发布 pelican 到 github pages</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

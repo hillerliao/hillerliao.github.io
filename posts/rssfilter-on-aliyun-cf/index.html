@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>阿里云函数版 RSS 过滤器上线 · 廖智海</title><meta name="description" content="为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"><link rel="canonical" href="https://zhihai.me/posts/rssfilter-on-aliyun-cf/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="阿里云函数版 RSS 过滤器上线 · 廖智海"><meta property="og:description" content="为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/rssfilter-on-aliyun-cf/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>阿里云函数版 RSS 过滤器上线</h1><div class="post-meta"><time datetime="2022-09-18">2022-09-18</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#一创建服务">一、创建服务</a></li><li><a href="#二配置函数">二、配置函数</a></li><li><a href="#三获取地址">三、获取地址</a></li><li><a href="#四制作-rss-过滤器的初衷">四、制作 RSS 过滤器的初衷</a></li></ul></nav><div class="prose"><p>为方便薅阿里云函数计算的羊毛，将 <a href="https://github.com/hillerliao/RSSHub-python">RSSHub-Python</a> 项目里的 <a href="https://pyrsshub.vercel.app/feeds">RSS 过滤器</a>功能独立出来，做成阿里云函数计算的版本。</p>
+<p>项目地址：<code>https://github.com/hillerliao/RssFilter</code></p>
+<p>部署方法记录如下：</p>
+<h2 id="一创建服务">一、创建服务</h2>
+<p>1、进入<a href="https://fcnext.console.aliyun.com/overview">阿里云函数计算</a>后台，点击创建服务。</p>
+<p><img src="https://github.com/easychen/wecomchan/raw/main/python-aliyunfc/pic/image-20220205142747826.png" alt="阿里云函数计算概览"></p>
+<p>2、填入服务名称，比如 <code>RssFilter</code>，点击确定。</p>
+<p><img src="https://raw.githubusercontent.com/hillerliao/img/main/20220918133712.png" alt="阿里云函数计算-创建服务"></p>
+<h2 id="二配置函数">二、配置函数</h2>
+<p>3、配置函数。</p>
+<p>3.1 进入刚创建的服务，点击<code>创建函数</code>；<br>
+3.2 选择<code>使用自定义运行时创建</code>，填写函数名称，如<code>main</code>；<br>
+3.3 代码上传方式选择<code>通过 ZIP 包上传代码</code>，将本项目仓库中的<a href="https://github.com/hillerliao/RssFilter/blob/main/func-code-4-RSSFilter.zip">过滤器zip代码包</a><code>func-code-4-RSSFilter.zip</code>下载后上传；<br>
+3.4 启动命令填入<code>python app.py</code>；</p>
+<p>点击 <code>创建</code>。</p>
+<p><img src="https://raw.githubusercontent.com/hillerliao/img/main/20220918134114.png" alt="阿里云函数计算-配置函数"></p>
+<h2 id="三获取地址">三、获取地址</h2>
+<p>4、获得测试地址，带上路径和参数，如 <code>/filter?feed=&lt;rss 地址&gt;&amp;include_title=&lt;过滤词&gt;</code> 支持的参数同 RSSHub-Python 的 <a href="https://pyrsshub.vercel.app/feeds">RSS Filter参数</a></p>
+<p><img src="https://raw.githubusercontent.com/hillerliao/img/main/20220918134337.png" alt="阿里云函数计算-获取函数公网地址"></p>
+<p>示例：</p>
+<p><code>http://&lt;testing sub domain for fc&gt;.cn-beijing.functioncompute.com/filter?feed=https://sspai.com/feed&amp;include_title=派评</code></p>
+<p>5、测试验证通过后，点击 <code>部署代码</code>，部署完成。</p>
+<p><img src="https://raw.githubusercontent.com/hillerliao/img/main/20220918134819.png" alt="阿里云函数计算-在线编辑器"></p>
+<h2 id="四制作-rss-过滤器的初衷">四、制作 RSS 过滤器的初衷</h2>
+<p>回顾我作 RSS 过滤器的初心：提高信息获取效率。</p>
+<p>比如，有些 RSS，我只关心带有特定关键词的内容；另一些 RSS，我不想看到含有特定关键词的广告内容。有了 RSS 过滤器，这些需求都能得到满足。</p>
+<p>好了，如果你觉得本项目对你有用，不妨请我喝杯咖啡。</p>
+<p><img src="https://raw.githubusercontent.com/hillerliao/img/main/IMG_0096%20copy.jpg" alt="个人微信收款码-智海"></p>
+<p>如果有改进建议，欢迎交流。微信： <code>hillerliao</code>。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=%E4%BA%A7%E5%93%81%E4%BD%93%E9%AA%8C">产品体验</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/how-to-practice-thinking-in-english/"><span class="label">← 上一篇（更早）</span><div class="t">如何训练你的大脑用英语思考</div></a><a class="next" href="/posts/five-day-english-learning-plan/"><span class="label">下一篇（更新）→</span><div class="t">每周五天英语学习法</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

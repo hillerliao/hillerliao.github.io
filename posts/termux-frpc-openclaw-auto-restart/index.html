@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Termux 环境下 frpc 和 OpenClaw 服务保活方案 · 廖智海</title><meta name="description" content="利用 Termux 生态中的 termux:boot、termux-wake-lock、tmux 和 cron 组合，实现手机重启后服务自动启动、进程崩溃后自动检测并重启。"><link rel="canonical" href="https://zhihai.me/posts/termux-frpc-openclaw-auto-restart/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="Termux 环境下 frpc 和 OpenClaw 服务保活方案 · 廖智海"><meta property="og:description" content="利用 Termux 生态中的 termux:boot、termux-wake-lock、tmux 和 cron 组合，实现手机重启后服务自动启动、进程崩溃后自动检测并重启。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/termux-frpc-openclaw-auto-restart/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>Termux 环境下 frpc 和 OpenClaw 服务保活方案</h1><div class="post-meta"><time datetime="2026-02-13">2026-02-13</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#背景与痛点">背景与痛点</a></li><li class="depth-3"><a href="#问题场景">问题场景</a></li><li class="depth-3"><a href="#需求">需求</a></li><li><a href="#方案概述">方案概述</a></li><li><a href="#依赖安装">依赖安装</a></li><li><a href="#脚本内容">脚本内容</a></li><li class="depth-3"><a href="#1-openclaw-启动脚本-openclaw-runsh">1. OpenClaw 启动脚本 (~/openclaw-run.sh)</a></li><li class="depth-3"><a href="#2-开机启动脚本-termuxbootservicessh">2. 开机启动脚本 (~/.termux/boot/services.sh)</a></li><li class="depth-3"><a href="#3-frpc-启动脚本-termuxbootfrpc-startsh">3. frpc 启动脚本 (~/.termux/boot/frpc-start.sh)</a></li><li class="depth-3"><a href="#4-进程监控脚本-monitorsh">4. 进程监控脚本 (~/monitor.sh)</a></li><li><a href="#操作步骤">操作步骤</a></li><li class="depth-3"><a href="#第一步安装依赖">第一步：安装依赖</a></li><li class="depth-3"><a href="#第二步创建脚本文件">第二步：创建脚本文件</a></li><li class="depth-3"><a href="#第三步配置-cron">第三步：配置 cron</a></li><li><a href="#常用命令">常用命令</a></li><li><a href="#效果">效果</a></li><li><a href="#️-关键经验教训">⚠️ 关键经验教训</a></li><li><a href="#参考资源">参考资源</a></li></ul></nav><div class="prose"><h2 id="背景与痛点">背景与痛点</h2>
+<h3 id="问题场景">问题场景</h3>
+<p>在 Android 设备上运行 frpc（内网穿透客户端）和 OpenClaw 时，面临以下挑战：</p>
+<ol>
+<li><strong>手机重启后服务不自动启动</strong> - Android 系统不会自动运行 Termux 中的后台服务</li>
+<li><strong>进程崩溃后不会重启</strong> - frpc 或 OpenClaw 可能因网络波动、内存不足等原因崩溃，需要手动介入</li>
+<li><strong>无法方便地查看日志</strong> - 后台运行的进程没有会话管理，调试困难</li>
+</ol>
+<h3 id="需求">需求</h3>
+<ul>
+<li>✅ 手机开机后 frpc + OpenClaw 自动启动</li>
+<li>✅ 进程崩溃后自动检测并重启</li>
+<li>✅ 方便查看运行日志</li>
+<li>✅ 低资源占用（不频繁检测）</li>
+</ul>
+<hr>
+<h2 id="方案概述">方案概述</h2>
+<p>利用 Termux 生态中的三个工具组合：</p>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>termux:boot</strong></td>
+<td>开机时自动执行脚本</td>
+</tr>
+<tr>
+<td><strong>termux-wake-lock</strong></td>
+<td>防止系统休眠杀死进程</td>
+</tr>
+<tr>
+<td><strong>tmux</strong></td>
+<td>会话管理（保持进程运行、方便查看日志）</td>
+</tr>
+<tr>
+<td><strong>cron</strong></td>
+<td>定时任务（每5分钟检测进程存活）</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="依赖安装">依赖安装</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 安装 tmux（会话管理）</span></span>
+<span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> install</span><span style="color:#032F62"> tmux</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 安装 cron（定时任务）</span></span>
+<span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> install</span><span style="color:#032F62"> crontab</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 安装 termux:boot（开机自启）</span></span>
+<span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> install</span><span style="color:#032F62"> termux-boot</span></span></code></pre>
+<blockquote>
+<p><strong>termux:boot 安装后需要在 Android 设置中授权自启动权限</strong></p>
+</blockquote>
+<hr>
+<h2 id="脚本内容">脚本内容</h2>
+<h3 id="1-openclaw-启动脚本-openclaw-runsh">1. OpenClaw 启动脚本 (<code>~/openclaw-run.sh</code>)</h3>
+<p>负责清理旧进程、重新启动 OpenClaw：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D">#!/data/data/com.termux/files/usr/bin/bash</span></span>
+<span class="line"><span style="color:#005CC5">set</span><span style="color:#005CC5"> -e</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">SESSION</span><span style="color:#D73A49">=</span><span style="color:#032F62">"openclaw"</span></span>
+<span class="line"><span style="color:#24292E">PORT</span><span style="color:#D73A49">=</span><span style="color:#032F62">"18789"</span></span>
+<span class="line"><span style="color:#24292E">NPM_BIN</span><span style="color:#D73A49">=</span><span style="color:#032F62">"</span><span style="color:#24292E">$HOME</span><span style="color:#032F62">/.npm-global/bin"</span></span>
+<span class="line"><span style="color:#24292E">TOKEN_FILE</span><span style="color:#D73A49">=</span><span style="color:#032F62">"</span><span style="color:#24292E">$HOME</span><span style="color:#032F62">/.openclaw_token"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 基础检查</span></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#D73A49"> !</span><span style="color:#005CC5"> command</span><span style="color:#005CC5"> -v</span><span style="color:#032F62"> tmux</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> 2&gt;&amp;1</span><span style="color:#24292E">; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#005CC5">    echo</span><span style="color:#032F62"> "[ERR] tmux not found. Install: pkg install tmux"</span></span>
+<span class="line"><span style="color:#005CC5">    exit</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"><span style="color:#D73A49">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#24292E"> [ </span><span style="color:#D73A49">!</span><span style="color:#D73A49"> -d</span><span style="color:#032F62"> "</span><span style="color:#24292E">$NPM_BIN</span><span style="color:#032F62">"</span><span style="color:#24292E"> ]; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#005CC5">    echo</span><span style="color:#032F62"> "[ERR] </span><span style="color:#24292E">$NPM_BIN</span><span style="color:#032F62"> not found"</span></span>
+<span class="line"><span style="color:#005CC5">    exit</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"><span style="color:#D73A49">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#24292E"> [ </span><span style="color:#D73A49">!</span><span style="color:#D73A49"> -f</span><span style="color:#032F62"> "</span><span style="color:#24292E">$TOKEN_FILE</span><span style="color:#032F62">"</span><span style="color:#24292E"> ]; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#005CC5">    echo</span><span style="color:#032F62"> "[ERR] token file not found: </span><span style="color:#24292E">$TOKEN_FILE</span><span style="color:#032F62">"</span></span>
+<span class="line"><span style="color:#005CC5">    exit</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"><span style="color:#D73A49">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">TOKEN</span><span style="color:#D73A49">=</span><span style="color:#032F62">"$(</span><span style="color:#6F42C1">cat</span><span style="color:#032F62"> "</span><span style="color:#24292E">$TOKEN_FILE</span><span style="color:#032F62">" </span><span style="color:#D73A49">|</span><span style="color:#6F42C1"> tr</span><span style="color:#005CC5"> -d</span><span style="color:#032F62"> '\r ')"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">mkdir</span><span style="color:#005CC5"> -p</span><span style="color:#032F62"> "</span><span style="color:#24292E">$HOME</span><span style="color:#032F62">/tmp"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 杀掉旧 session</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> kill-session</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> "</span><span style="color:#24292E">$SESSION</span><span style="color:#032F62">"</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> ||</span><span style="color:#005CC5"> true</span></span>
+<span class="line"><span style="color:#6F42C1">sleep</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 新建 session 并启动</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> new</span><span style="color:#005CC5"> -d</span><span style="color:#005CC5"> -s</span><span style="color:#032F62"> "</span><span style="color:#24292E">$SESSION</span><span style="color:#032F62">"</span></span>
+<span class="line"><span style="color:#6F42C1">sleep</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> send-keys</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> "</span><span style="color:#24292E">$SESSION</span><span style="color:#032F62">"</span><span style="color:#005CC5"> \</span></span>
+<span class="line"><span style="color:#032F62">    "export PATH=</span><span style="color:#24292E">$NPM_BIN</span><span style="color:#032F62">:</span><span style="color:#005CC5">\$</span><span style="color:#032F62">PATH; export TMPDIR=</span><span style="color:#005CC5">\$</span><span style="color:#032F62">HOME/tmp; export OPENCLAW_GATEWAY_TOKEN='</span><span style="color:#24292E">$TOKEN</span><span style="color:#032F62">'; openclaw gateway --bind lan --port </span><span style="color:#24292E">$PORT</span><span style="color:#032F62"> --token </span><span style="color:#005CC5">\$</span><span style="color:#032F62">OPENCLAW_GATEWAY_TOKEN --allow-unconfigured"</span><span style="color:#005CC5"> \</span></span>
+<span class="line"><span style="color:#032F62">    C-m</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5">echo</span><span style="color:#032F62"> "[OK] OpenClaw started in tmux session: </span><span style="color:#24292E">$SESSION</span><span style="color:#032F62">"</span></span></code></pre>
+<h3 id="2-开机启动脚本-termuxbootservicessh">2. 开机启动脚本 (<code>~/.termux/boot/services.sh</code>)</h3>
+<p>手机开机时自动启动 crond、frpc 和 OpenClaw：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D">#!/data/data/com.termux/files/usr/bin/bash</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 1. 清理旧会话</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> kill-session</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> frpc</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> kill-session</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> openclaw</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span></span>
+<span class="line"><span style="color:#6F42C1">sleep</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 2. 启动 crond（关键）</span></span>
+<span class="line"><span style="color:#6F42C1">crond</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 3. 启动 frpc（持有 wake lock）</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> new-session</span><span style="color:#005CC5"> -d</span><span style="color:#005CC5"> -s</span><span style="color:#032F62"> frpc</span><span style="color:#032F62"> "exec /data/data/com.termux/files/usr/bin/frpc -c /data/data/com.termux/files/usr/etc/frp/frpc.ini"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># 4. 启动 OpenClaw</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> new</span><span style="color:#005CC5"> -d</span><span style="color:#005CC5"> -s</span><span style="color:#032F62"> openclaw</span></span>
+<span class="line"><span style="color:#6F42C1">sleep</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"><span style="color:#6F42C1">tmux</span><span style="color:#032F62"> send-keys</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> openclaw</span><span style="color:#032F62"> "export PATH=/data/data/com.termux/files/home/.npm-global/bin:</span><span style="color:#005CC5">\$</span><span style="color:#032F62">PATH TMPDIR=</span><span style="color:#005CC5">\$</span><span style="color:#032F62">HOME/tmp; export OPENCLAW_GATEWAY_TOKEN=tokenac27a3d5; openclaw gateway --bind lan --port 18789 --token </span><span style="color:#005CC5">\$</span><span style="color:#032F62">OPENCLAW_GATEWAY_TOKEN --allow-unconfigured"</span><span style="color:#032F62"> C-m</span></span></code></pre>
+<h3 id="3-frpc-启动脚本-termuxbootfrpc-startsh">3. frpc 启动脚本 (<code>~/.termux/boot/frpc-start.sh</code>)</h3>
+<p>负责启动 frpc 并持有 wake lock：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D">#!/data/data/com.termux/files/usr/bin/bash</span></span>
+<span class="line"><span style="color:#6F42C1">termux-wake-lock</span></span>
+<span class="line"><span style="color:#005CC5">exec</span><span style="color:#032F62"> /data/data/com.termux/files/usr/bin/frpc</span><span style="color:#005CC5"> -c</span><span style="color:#032F62"> /data/data/com.termux/files/usr/etc/frp/frpc.ini</span></span></code></pre>
+<blockquote>
+<p><strong>关键点</strong>：使用 <code>exec</code> 前缀确保 wake lock 正确持有</p>
+</blockquote>
+<h3 id="4-进程监控脚本-monitorsh">4. 进程监控脚本 (<code>~/monitor.sh</code>)</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D">#!/data/data/com.termux/files/usr/bin/bash</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">LOG_FILE</span><span style="color:#D73A49">=</span><span style="color:#24292E">$HOME</span><span style="color:#032F62">/monitor.log</span></span>
+<span class="line"><span style="color:#24292E">MAX_LOG_LINES</span><span style="color:#D73A49">=</span><span style="color:#032F62">1000</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">log</span><span style="color:#24292E">() {</span></span>
+<span class="line"><span style="color:#005CC5">    echo</span><span style="color:#032F62"> "[$(</span><span style="color:#6F42C1">date</span><span style="color:#032F62"> '+%Y-%m-%d %H:%M:%S')] </span><span style="color:#005CC5">$1</span><span style="color:#032F62">"</span><span style="color:#D73A49"> &gt;&gt;</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">"</span></span>
+<span class="line"><span style="color:#24292E">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">trim_log</span><span style="color:#24292E">() {</span></span>
+<span class="line"><span style="color:#D73A49">    local</span><span style="color:#24292E"> lines</span><span style="color:#D73A49">=</span><span style="color:#24292E">$(</span><span style="color:#6F42C1">wc</span><span style="color:#005CC5"> -l</span><span style="color:#D73A49"> &lt;</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">"</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> ||</span><span style="color:#005CC5"> echo</span><span style="color:#005CC5"> 0</span><span style="color:#24292E">)</span></span>
+<span class="line"><span style="color:#D73A49">    if</span><span style="color:#24292E"> [ </span><span style="color:#032F62">"</span><span style="color:#24292E">$lines</span><span style="color:#032F62">"</span><span style="color:#D73A49"> -gt</span><span style="color:#032F62"> "</span><span style="color:#24292E">$MAX_LOG_LINES</span><span style="color:#032F62">"</span><span style="color:#24292E"> ]; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#6F42C1">        tail</span><span style="color:#005CC5"> -n</span><span style="color:#032F62"> "</span><span style="color:#24292E">$MAX_LOG_LINES</span><span style="color:#032F62">"</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">"</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">.tmp"</span></span>
+<span class="line"><span style="color:#6F42C1">        mv</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">.tmp"</span><span style="color:#032F62"> "</span><span style="color:#24292E">$LOG_FILE</span><span style="color:#032F62">"</span></span>
+<span class="line"><span style="color:#D73A49">    fi</span></span>
+<span class="line"><span style="color:#24292E">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">log</span><span style="color:#032F62"> "========== Monitor started =========="</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># frpc 检测</span></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#D73A49"> !</span><span style="color:#6F42C1"> pgrep</span><span style="color:#005CC5"> -f</span><span style="color:#032F62"> "frpc"</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62"> /dev/null</span><span style="color:#24292E">; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#6F42C1">    log</span><span style="color:#032F62"> "frpc 进程不存在，准备重启..."</span></span>
+<span class="line"><span style="color:#6F42C1">    tmux</span><span style="color:#032F62"> kill-session</span><span style="color:#005CC5"> -t</span><span style="color:#032F62"> frpc</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span></span>
+<span class="line"><span style="color:#6F42C1">    sleep</span><span style="color:#005CC5"> 1</span></span>
+<span class="line"><span style="color:#6F42C1">    tmux</span><span style="color:#032F62"> new-session</span><span style="color:#005CC5"> -d</span><span style="color:#005CC5"> -s</span><span style="color:#032F62"> frpc</span><span style="color:#032F62"> "exec /data/data/com.termux/files/usr/bin/frpc -c /data/data/com.termux/files/usr/etc/frp/frpc.ini"</span></span>
+<span class="line"><span style="color:#6F42C1">    log</span><span style="color:#032F62"> "frpc 重启命令已发送"</span></span>
+<span class="line"><span style="color:#D73A49">else</span></span>
+<span class="line"><span style="color:#6F42C1">    log</span><span style="color:#032F62"> "frpc 运行正常"</span></span>
+<span class="line"><span style="color:#D73A49">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D"># OpenClaw 检测</span></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#D73A49"> !</span><span style="color:#6F42C1"> pgrep</span><span style="color:#005CC5"> -f</span><span style="color:#032F62"> "openclaw.*gateway"</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62"> /dev/null</span><span style="color:#24292E">; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#6F42C1">    log</span><span style="color:#032F62"> "OpenClaw 进程不存在，准备重启..."</span></span>
+<span class="line"><span style="color:#6F42C1">    bash</span><span style="color:#032F62"> ~/openclaw-run.sh</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62"> /dev/null</span><span style="color:#D73A49"> 2&gt;&amp;1</span></span>
+<span class="line"><span style="color:#6F42C1">    sleep</span><span style="color:#005CC5"> 3</span></span>
+<span class="line"><span style="color:#D73A49">    if</span><span style="color:#6F42C1"> pgrep</span><span style="color:#005CC5"> -f</span><span style="color:#032F62"> "openclaw.*gateway"</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62"> /dev/null</span><span style="color:#24292E">; </span><span style="color:#D73A49">then</span></span>
+<span class="line"><span style="color:#6F42C1">        log</span><span style="color:#032F62"> "OpenClaw 进程确认已启动"</span></span>
+<span class="line"><span style="color:#D73A49">    else</span></span>
+<span class="line"><span style="color:#6F42C1">        log</span><span style="color:#032F62"> "OpenClaw 启动验证失败"</span></span>
+<span class="line"><span style="color:#D73A49">    fi</span></span>
+<span class="line"><span style="color:#D73A49">else</span></span>
+<span class="line"><span style="color:#6F42C1">    log</span><span style="color:#032F62"> "OpenClaw 运行正常"</span></span>
+<span class="line"><span style="color:#D73A49">fi</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1">trim_log</span></span>
+<span class="line"><span style="color:#6F42C1">log</span><span style="color:#032F62"> "========== Monitor finished =========="</span></span></code></pre>
+<hr>
+<h2 id="操作步骤">操作步骤</h2>
+<h3 id="第一步安装依赖">第一步：安装依赖</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> update</span><span style="color:#24292E"> &amp;&amp; </span><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> install</span><span style="color:#032F62"> tmux</span><span style="color:#032F62"> crontab</span><span style="color:#032F62"> termux-api</span><span style="color:#032F62"> crond</span></span></code></pre>
+<h3 id="第二步创建脚本文件">第二步：创建脚本文件</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">mkdir</span><span style="color:#005CC5"> -p</span><span style="color:#032F62"> ~/.termux/boot</span></span>
+<span class="line"><span style="color:#6F42C1">chmod</span><span style="color:#032F62"> +x</span><span style="color:#032F62"> ~/.termux/boot/services.sh</span><span style="color:#032F62"> ~/.termux/boot/frpc-start.sh</span><span style="color:#032F62"> ~/openclaw-run.sh</span><span style="color:#032F62"> ~/monitor.sh</span></span></code></pre>
+<h3 id="第三步配置-cron">第三步：配置 cron</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">crontab</span><span style="color:#005CC5"> -e</span></span>
+<span class="line"><span style="color:#6A737D"># 添加以下内容（每5分钟检测一次）</span></span>
+<span class="line"><span style="color:#D73A49">*</span><span style="color:#24292E">/5 </span><span style="color:#D73A49">*</span><span style="color:#D73A49"> *</span><span style="color:#D73A49"> *</span><span style="color:#D73A49"> *</span><span style="color:#24292E"> /data/data/com.termux/files/home/monitor.sh</span></span></code></pre>
+<hr>
+<h2 id="常用命令">常用命令</h2>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看 tmux 会话</td>
+<td><code>tmux ls</code></td>
+</tr>
+<tr>
+<td>查看 frpc 日志</td>
+<td><code>tmux attach -t frpc</code></td>
+</tr>
+<tr>
+<td>查看 OpenClaw 日志</td>
+<td><code>tmux attach -t openclaw</code></td>
+</tr>
+<tr>
+<td>杀掉 tmux 会话</td>
+<td><code>tmux kill-session -t frpc/openclaw</code></td>
+</tr>
+<tr>
+<td>手动执行检测</td>
+<td><code>bash ~/monitor.sh</code></td>
+</tr>
+<tr>
+<td>查看监控日志</td>
+<td><code>tail -f ~/monitor.log</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="效果">效果</h2>
+<ul>
+<li><strong>手机重启</strong> → crond + frpc + OpenClaw <strong>全部自动启动</strong></li>
+<li><strong>进程崩溃</strong> → 5分钟内自动检测并重启</li>
+<li><strong>随时查看日志</strong> → <code>tmux attach -t openclaw</code></li>
+</ul>
+<hr>
+<h2 id="️-关键经验教训">⚠️ 关键经验教训</h2>
+<ol>
+<li><strong>termux:boot 只在开机时执行一次</strong>，杀进程后不会自动重启</li>
+<li><strong>boot 脚本不能用环境变量</strong>，必须硬编码 token 和 port</li>
+<li><strong>crond 必须加入 boot 脚本</strong>，否则进程监控不生效</li>
+<li><strong>monitor.sh 用绝对路径</strong>，cron 环境下 $PREFIX 不生效</li>
+<li><strong>frpc 用 exec 启动</strong>，确保 wake lock 正确持有</li>
+</ol>
+<hr>
+<h2 id="参考资源">参考资源</h2>
+<ul>
+<li><a href="https://wiki.termux.com/wiki/Termux:Boot">Termux Wiki - Boot</a></li>
+<li><a href="https://wiki.termux.com/wiki/Cron">Termux Wiki - Cron</a></li>
+<li><a href="https://tmuxcheatsheet.com/">Tmux 常用命令</a></li>
+</ul>
+</div><div class="post-tags"><a class="tag" href="/search/?q=termux">termux</a><a class="tag" href="/search/?q=openclaw">openclaw</a><a class="tag" href="/search/?q=frpc">frpc</a><a class="tag" href="/search/?q=android">android</a><a class="tag" href="/search/?q=self-hosted">self-hosted</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/install-openclaw-on-old-phone-with-termux/"><span class="label">← 上一篇（更早）</span><div class="t">用你的旧手机运行 OpenClaw，省下买服务器的钱</div></a><a class="next" href="/posts/openclaw-duan-yong-ping-monitor/"><span class="label">下一篇（更新）→</span><div class="t">段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操）</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

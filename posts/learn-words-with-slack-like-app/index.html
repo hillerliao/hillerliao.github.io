@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>利用类Slack软件背单词 · 廖智海</title><meta name="description" content="出发点 我认为英语单词需要天天背诵，重复重复再重复，是不是在眼前露个脸，加深记忆。 怎么做到？ 但是，问题来了，每天工作太忙，又有智能手机占用太多时间，哪有功夫去背单词？ 我的答案是：利用零碎时间。 怎么利用？"><link rel="canonical" href="https://zhihai.me/posts/learn-words-with-slack-like-app/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="利用类Slack软件背单词 · 廖智海"><meta property="og:description" content="出发点 我认为英语单词需要天天背诵，重复重复再重复，是不是在眼前露个脸，加深记忆。 怎么做到？ 但是，问题来了，每天工作太忙，又有智能手机占用太多时间，哪有功夫去背单词？ 我的答案是：利用零碎时间。 怎么利用？"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/learn-words-with-slack-like-app/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--blue)"><a href="/columns/dad/">奶爸实验室</a></div><h1>利用类Slack软件背单词</h1><div class="post-meta"><time datetime="2017-11-14">2017-11-14</time><span>奶爸实验室</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li class="depth-3"><a href="#出发点">出发点</a></li><li class="depth-3"><a href="#怎么做到">怎么做到？</a></li><li class="depth-3"><a href="#最终效果预览">最终效果预览</a></li><li class="depth-3"><a href="#方案架构">方案架构</a></li></ul></nav><div class="prose"><h3 id="出发点">出发点</h3>
+<p>我认为英语单词需要天天背诵，重复重复再重复，是不是在眼前露个脸，加深记忆。</p>
+<h3 id="怎么做到">怎么做到？</h3>
+<p>但是，问题来了，每天工作太忙，又有智能手机占用太多时间，哪有功夫去背单词？</p>
+<p>我的答案是：利用零碎时间。</p>
+<p>怎么利用？利用工具，通过定时发条消息到手机上的方式来实现。</p>
+<h3 id="最终效果预览">最终效果预览</h3>
+<p>提醒自己喝水，消息附带一个单词。</p>
+<h3 id="方案架构">方案架构</h3>
+<p>通过云服务器定时往类 Slack 软件 BearyChat 发送一条消息。具体如下：</p>
+<h4 id="触发器">触发器</h4>
+<p>在服务器上设一个定时任务</p>
+<ul>
+<li>服务器。 购买便宜的 VPS 作为服务器，每个月 2.5 美元，选择 Ubuntu 系统，方便设置定时任务。</li>
+<li>域名。在万网上购买 <code>zhihai.me</code> ，便宜，一年十几块钱。没有对比 godaddy 一年多少钱。</li>
+<li>WEB 服务。部署基于 Django 的 Mezzanine ，省得自己折腾。为了学这个花了不少时间，顺便部署了一个 <a href="http://zhihai.me">博客</a> 。</li>
+</ul>
+<h4 id="接收器">接收器</h4>
+<p>该 BearyChat 出场了。在客户端，以 BearyChat 作为消息接收工具。BearyChat 提供了 Ingoing 这个好用的工具。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=%E7%BC%96%E7%A8%8B">编程</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/daily-reference-profit-loss/"><span class="label">← 上一篇（更早）</span><div class="t">今日参考盈亏该如何计算</div></a><a class="next" href="/posts/what-is-cai-bao-niu-niu/"><span class="label">下一篇（更新）→</span><div class="t">财报牛牛能为你做什么</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

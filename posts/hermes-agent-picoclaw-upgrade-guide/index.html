@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>养虾太累？让爱马仕接手，从升级到备份全包 · 廖智海</title><meta name="description" content="如何用 Hermes Agent 代劳 OpenClaw/PicoClaw 的升级、配置和运维工作，让「虾产品」不再难搞。"><link rel="canonical" href="https://zhihai.me/posts/hermes-agent-picoclaw-upgrade-guide/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="养虾太累？让爱马仕接手，从升级到备份全包 · 廖智海"><meta property="og:description" content="如何用 Hermes Agent 代劳 OpenClaw/PicoClaw 的升级、配置和运维工作，让「虾产品」不再难搞。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/hermes-agent-picoclaw-upgrade-guide/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>养虾太累？让爱马仕接手，从升级到备份全包</h1><div class="post-meta"><time datetime="2026-04-23">2026-04-23</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#一想试那只虾第一步就卡住">一、想试那只“虾”，第一步就卡住</a></li><li><a href="#二如果有个运维助理你只说我要升级它全包呢">二、如果有个“运维助理”，你只说“我要升级”，它全包呢？</a></li><li class="depth-3"><a href="#打个比方">打个比方：</a></li><li class="depth-3"><a href="#和传统方式对比">和传统方式对比</a></li><li><a href="#三实战一句话让-hermes-agent-升级-picoclaw">三、实战：一句话让 Hermes Agent 升级 PicoClaw</a></li><li class="depth-3"><a href="#step-1️⃣有点紧张能帮忙升级吗先告诉我计划别乱动">Step 1️⃣：有点紧张——“能帮忙升级吗？先告诉我计划，别乱动”</a></li><li class="depth-3"><a href="#step-2️⃣hermes-agent-调研完给出计划表">Step 2️⃣：Hermes Agent 调研完，给出计划表</a></li><li class="depth-3"><a href="#step-3️⃣你喝茶等它全干了">Step 3️⃣：你喝茶等，它全干了</a></li><li class="depth-3"><a href="#step-4️⃣你想起上次报错对了我总遇到-max_tool_iterations-超限">Step 4️⃣：你想起上次报错——“对了，我总遇到 max_tool_iterations 超限”</a></li><li><a href="#四如果让你自己动手要几步">四、如果让你自己动手，要几步？</a></li><li><a href="#五hermes-agent-运维模式的三大安全保障">五、Hermes Agent 运维模式的三大安全保障</a></li><li class="depth-3"><a href="#1️⃣-永远有后悔药">1️⃣ 永远有后悔药</a></li><li class="depth-3"><a href="#2️⃣-它只干官方推荐的事">2️⃣ 它只干官方推荐的事</a></li><li class="depth-3"><a href="#3️⃣-事后能审计">3️⃣ 事后能审计</a></li><li><a href="#六小白也能用的运维指令清单">六、小白也能用的“运维指令”清单</a></li><li><a href="#七什么情况下别让-hermes-agent-干">七、什么情况下别让 Hermes Agent 干？</a></li><li><a href="#八总结运维不再是专家的黑盒">八、总结：运维不再是“专家的黑盒”</a></li><li><a href="#-附录升级过程的快照">📎 附录：升级过程的“快照”</a></li></ul></nav><div class="prose"><blockquote>
+<p>OpenClaw 或 PicoClaw 这类“虾产品”安装难、配置难、维护更难。但现在，你只需要动动嘴，剩下的交给 Hermes Agent 就可以了。</p>
+</blockquote>
+<h2 id="一想试那只虾第一步就卡住">一、想试那只“虾”，第一步就卡住</h2>
+<p>OpenClaw 用着用着就碰到各种各样的问题。你听说一个叫做 PicoClaw 的类 OpenClaw 产品，它号称轻量、省钱、性能猛——“只要 10 美元硬件，内存 &lt;10MB，启动 &lt;1s”。</p>
+<p>这不就是 OpenClaw 绝佳的替代品吗？心动不如行动，打开 GitHub 瞧瞧。</p>
+<ul>
+<li>下载哪个版本？Linux x86_64 还是 arm64？</li>
+<li>下载完怎么启动？<code>gateway</code> 是啥？<code>agent</code> 又是啥？</li>
+<li>配置文件里 <code>allow_from</code> 是什么？不填能用吗？</li>
+<li>升级的时候…等等，我连当前版本是啥都不知道！</li>
+</ul>
+<p>更崩溃的是：</p>
+<ul>
+<li>命令行黑黑的窗口，输错一个字符就报错</li>
+<li>文档全是英文，还有技术黑话（hot_reload、sandbox、spawn…）</li>
+<li>一修改配置，服务起不来了，不知道哪错了</li>
+<li>想升级，怕把配置搞丢，怕升级后连不上飞书</li>
+<li>升级失败？回滚是啥？备份了哪些文件？完全懵住</li>
+</ul>
+<p><strong>一句话</strong>：</p>
+<blockquote>
+<p><strong>“虾”是好虾，但小白根本不会煮</strong> —— 不是不想学，是怕搞坏、怕背锅、怕花时间学完一次再也不用。</p>
+</blockquote>
+<h2 id="二如果有个运维助理你只说我要升级它全包呢">二、如果有个“运维助理”，你只说“我要升级”，它全包呢？</h2>
+<blockquote>
+<p>引入 Hermes Agent：不是另一个复杂工具，而是你的<strong>会执行的朋友</strong></p>
+</blockquote>
+<blockquote>
+<p>⚠️ 如果还没有安装 Hermes Agent，可以运行：<code>curl -sSL https://hermes-agent.nousresearch.com/install.sh | bash</code></p>
+</blockquote>
+<h3 id="打个比方">打个比方：</h3>
+<ul>
+<li><strong>你</strong>：是老板，（说“我要什么结果”）</li>
+<li><strong>Hermes Agent</strong>：员工（负责研究怎么做、一步步执行、出问题修好、还会留 undo 方案）</li>
+</ul>
+<h3 id="和传统方式对比">和传统方式对比</h3>
+<table>
+<thead>
+<tr>
+<th>传统自学</th>
+<th>Hermes Agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先看半天文档，云里雾里</td>
+<td>直接说需求</td>
+</tr>
+<tr>
+<td>边查边试，错一步就卡住</td>
+<td>它自己查官方最佳实践</td>
+</tr>
+<tr>
+<td>做完了不知道对不对</td>
+<td>它每一步都告诉你进展</td>
+</tr>
+<tr>
+<td>升级失败不知道怎么回</td>
+<td>它提前备份，给你回滚命令</td>
+</tr>
+<tr>
+<td>下次还得重学一遍</td>
+<td>对话记录就是操作手册</td>
+</tr>
+</tbody>
+</table>
+<p><strong>你的物理动作对比</strong>：</p>
+<ul>
+<li>手动：打开浏览器、搜文档、复制命令、输密码、提心吊胆</li>
+<li>Hermes Agent：打开聊天窗口，打一句话，等结果，回一句“好的”</li>
+</ul>
+<h2 id="三实战一句话让-hermes-agent-升级-picoclaw">三、实战：一句话让 Hermes Agent 升级 PicoClaw</h2>
+<h3 id="step-1️⃣有点紧张能帮忙升级吗先告诉我计划别乱动">Step 1️⃣：有点紧张——“能帮忙升级吗？先告诉我计划，别乱动”</h3>
+<blockquote>
+<p><strong>Hermes Agent</strong>：“好的，我先调查一下当前版本和环境，然后制定升级计划给你确认。不会直接执行的。”</p>
+</blockquote>
+<p><strong>你心里想</strong>：之前踩坑无数，还没说清楚这些龙虾们，就开始干活了，干了一半还出错，把自己也搞死了，这次一定要谨慎一点。</p>
+<p>幸好这 Hermes Agent 还挺稳，在谨慎调教之下，没有上来就干。</p>
+<h3 id="step-2️⃣hermes-agent-调研完给出计划表">Step 2️⃣：Hermes Agent 调研完，给出计划表</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>目标：升级到最新稳定版 v0.2.6</span></span>
+<span class="line"><span>步骤：</span></span>
+<span class="line"><span>1. 备份 config.json 和 .env（白名单不会丢）</span></span>
+<span class="line"><span>2. 停止当前服务</span></span>
+<span class="line"><span>3. 用官方脚本 upgrade_picoclaw.sh 下载并安装</span></span>
+<span class="line"><span>4. SHA256 校验，安全第一</span></span>
+<span class="line"><span>5. 检查并恢复你的 feishu.allow_from 设置</span></span>
+<span class="line"><span>6. 重启服务，验证连接</span></span>
+<span class="line"><span>7. 如有问题，回滚命令：cp backup/* /home/ubuntu/picoclaw-bin/</span></span>
+<span class="line"><span>请说"按计划执行"我立刻开始。</span></span></code></pre>
+<p><strong>你只需要回</strong>：“按最佳实践执行吧”</p>
+<h3 id="step-3️⃣你喝茶等它全干了">Step 3️⃣：你喝茶等，它全干了</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Hermes：[执行中...]</span></span>
+<span class="line"><span>• 备份配置到 ~/.picoclaw/backup-pre-upgrade-20260421-094936</span></span>
+<span class="line"><span>• 停止服务 OK</span></span>
+<span class="line"><span>• 下载 v0.2.6... 24%... 78%... 100%</span></span>
+<span class="line"><span>• SHA256 校验通过 ✅</span></span>
+<span class="line"><span>• 安装新二进制 OK</span></span>
+<span class="line"><span>• 恢复 feishu.allow_from = ["*"]</span></span>
+<span class="line"><span>• 重启服务成功</span></span>
+<span class="line"><span>• 验证：v0.2.6, PID 1853506, 内存 9.1MB, 飞书已连接</span></span>
+<span class="line"><span>完成。升级前旧版本：0.2.5，现在是 0.2.6。</span></span>
+<span class="line"><span>如要回滚，运行：cp /home/ubuntu/picoclaw-backup-20260421-095056/picoclaw* /home/ubuntu/picoclaw-bin/</span></span></code></pre>
+<p><strong>你的感受</strong>：连 confirmation 都不用给，它自己就把事办妥了，还告诉你怎么 undo。</p>
+<h3 id="step-4️⃣你想起上次报错对了我总遇到-max_tool_iterations-超限">Step 4️⃣：你想起上次报错——“对了，我总遇到 max_tool_iterations 超限”</h3>
+<blockquote>
+<p><strong>Hermes Agent</strong>：“我发现当前配置是 50，我调成 100 了。还有 summarize_message_threshold 从 20 降到 15，tools.feedback 也打开了。这样应该不会报错了。”</p>
+</blockquote>
+<p><strong>你</strong>：“这么猛？这就调好了？”</p>
+<p><strong>Hermes Agent</strong>：“嗯，顺便的事。”</p>
+<h2 id="四如果让你自己动手要几步">四、如果让你自己动手，要几步？</h2>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>你要干的</th>
+<th>Hermes 帮你干的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>升级</strong></td>
+<td>1. 打开 GitHub releases 页面 2. 找最新 stable tag 3. 下载对应系统架构的包 4. 手动算 SHA256 对比 5. 停服务、解压、覆盖、别忘了备份旧版 6. 恢复 config 里的 allow_from 7. 重启、验证、看日志 8. 记录升级前后版本，以备回滚</td>
+<td>你只说“升级” → 它全部做完，还告诉你怎么回滚</td>
+</tr>
+<tr>
+<td><strong>调优</strong></td>
+<td>1. 搜 max_tool_iterations 设多少合适 2. 看官方文档理解参数含义 3. 改 config.json 4. 重启测试</td>
+<td>你随口提一句“迭代报错” → 它直接改好</td>
+</tr>
+<tr>
+<td><strong>安全</strong></td>
+<td>1. 想想要不要备份 2. 手动 cp 文件，记备份路径 3. 升级失败时要想得起备份在哪</td>
+<td>自动备份到带时间戳的目录，最后附回滚命令</td>
+</tr>
+</tbody>
+</table>
+<h2 id="五hermes-agent-运维模式的三大安全保障">五、Hermes Agent 运维模式的三大安全保障</h2>
+<h3 id="1️⃣-永远有后悔药">1️⃣ 永远有后悔药</h3>
+<blockquote>
+<p>升级前自动备份到 <code>~/picoclaw-backup-20260421-095056</code>
+回滚命令它主动告诉你，不用你费劲找备份在哪。</p>
+</blockquote>
+<h3 id="2️⃣-它只干官方推荐的事">2️⃣ 它只干官方推荐的事</h3>
+<blockquote>
+<p>不会用奇怪参数，而是找到 <code>upgrade_picoclaw.sh</code> 官方脚本，走稳定流程。
+你不需要判断哪个分支靠谱，它帮你选 stable。</p>
+</blockquote>
+<h3 id="3️⃣-事后能审计">3️⃣ 事后能审计</h3>
+<blockquote>
+<p>聊天记录就是完整操作日志。
+哪天服务出问题，翻翻聊天就知道：那天升级到哪个版本、改了哪些配置、备份在哪里。</p>
+</blockquote>
+<h2 id="六小白也能用的运维指令清单">六、小白也能用的“运维指令”清单</h2>
+<blockquote>
+<p>不需要记命令，只需要像聊天一样说</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>你想做的事</th>
+<th>对 Hermes Agent 说的话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>升级 PicoClaw</td>
+<td>“帮我把 PicoClaw 升级到最新稳定版”</td>
+</tr>
+<tr>
+<td>重启服务</td>
+<td>“重启 picoclaw gateway”</td>
+</tr>
+<tr>
+<td>查看最近日志</td>
+<td>“最近 50 行 picoclaw 的日志有 error 吗？”</td>
+</tr>
+<tr>
+<td>备份配置</td>
+<td>“备份一下 picoclaw 的配置文件”</td>
+</tr>
+<tr>
+<td>改个参数</td>
+<td>“把 max_tool_iterations 改成 100”</td>
+</tr>
+<tr>
+<td>回滚版本</td>
+<td>“我想回滚到升级前的版本，备份目录在 xxx”</td>
+</tr>
+<tr>
+<td>检查状态</td>
+<td>“PicoClaw 现在运行正常吗？飞书连上了吗？”</td>
+</tr>
+</tbody>
+</table>
+<p><strong>诀窍</strong>：
+就像跟同事说话，哪怕说不利索也没关系——
+Hermes Agent 会追问细节（“要升到哪个版本？”），你回答就行。</p>
+<h2 id="七什么情况下别让-hermes-agent-干">七、什么情况下别让 Hermes Agent 干？</h2>
+<ul>
+<li>❌ 需要你输入密码的交互式操作（比如第一次 SSH 连服务器）</li>
+<li>❌ 涉及生产数据删除（rm -rf 之类的大杀器）</li>
+<li>✅ 但有<strong>标准流程、有官方脚本、有回滚方案</strong>的任务——完美适合</li>
+</ul>
+<blockquote>
+<p>PicoClaw 升级：用官方脚本、有备份、可回滚 → <strong>最适合的场景</strong></p>
+</blockquote>
+<h2 id="八总结运维不再是专家的黑盒">八、总结：运维不再是“专家的黑盒”</h2>
+<p><strong>过去</strong>：
+小白：想升级，但不敢动 → 等专家、排期、背锅</p>
+<p><strong>现在</strong>：
+小白：说“升级 PicoClaw” → Hermes 执行 → 小白确认 → 完成
+（专家知识被封装在 Agent 的“最佳实践”里）</p>
+<p><strong>核心转变</strong>：</p>
+<blockquote>
+<p>你不需要成为 🦞 运维专家，
+你只需要学会<strong>描述问题 + 批准执行</strong>。</p>
+</blockquote>
+<blockquote>
+<p>下一次，当你的“虾”需要升级时——
+别怕，你的运维搭档已经在聊天窗口等你了。</p>
+</blockquote>
+<h2 id="-附录升级过程的快照">📎 附录：升级过程的“快照”</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>用户：你能帮忙升级你同一个机器上的PicoClaw 吗？你先告诉我你准备怎么做？先别执行。</span></span>
+<span class="line"><span>Hermes：[列出详细计划]</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>用户：按照升级服务的最佳实践开始执行吧。 最佳实践</span></span>
+<span class="line"><span>Hermes：[执行...]</span></span>
+<span class="line"><span>✅ 升级成功！版本 0.2.6，备份在 ~/picoclaw-backup-xxx</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>用户：我总遇到 max_tool_iterations 报错。</span></span>
+<span class="line"><span>Hermes：已调整 max_tool_iterations 50→100，summarize_threshold 20→15，启用 tool_feedback。</span></span>
+<span class="line"><span>[重启服务]</span></span>
+<span class="line"><span>✅ 配置已优化并生效</span></span></code></pre>
+</div><div class="post-tags"><a class="tag" href="/search/?q=Hermes%20Agent">Hermes Agent</a><a class="tag" href="/search/?q=PicoClaw">PicoClaw</a><a class="tag" href="/search/?q=OpenClaw">OpenClaw</a><a class="tag" href="/search/?q=AI%20%E8%BF%90%E7%BB%B4">AI 运维</a><a class="tag" href="/search/?q=%E8%87%AA%E5%8A%A8%E5%8C%96">自动化</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/openclaw-hermes-agent-web-scraping/"><span class="label">← 上一篇（更早）</span><div class="t">OpenClaw 老是访问不了网页？试试 Hermes Agent</div></a><a class="next" href="/posts/openrouter-free-model-monitor/"><span class="label">下一篇（更新）→</span><div class="t">用 龙虾🦞 监控 OpenRouter 免费模型上新</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

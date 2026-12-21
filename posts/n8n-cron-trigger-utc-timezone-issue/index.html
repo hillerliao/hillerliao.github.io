@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>n8n Cron Trigger 使用 UTC 时区的坑：一次完整排查与解决记录 · 廖智海</title><meta name="description" content="详细记录了 n8n Cron Trigger 升级后使用 UTC 时区导致日期错位问题的完整排查过程，包括容器时区确认、Code node 测试、以及最终的三种解决方案。"><link rel="canonical" href="https://zhihai.me/posts/n8n-cron-trigger-utc-timezone-issue/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="n8n Cron Trigger 使用 UTC 时区的坑：一次完整排查与解决记录 · 廖智海"><meta property="og:description" content="详细记录了 n8n Cron Trigger 升级后使用 UTC 时区导致日期错位问题的完整排查过程，包括容器时区确认、Code node 测试、以及最终的三种解决方案。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/n8n-cron-trigger-utc-timezone-issue/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>n8n Cron Trigger 使用 UTC 时区的坑：一次完整排查与解决记录</h1><div class="post-meta"><time datetime="2026-01-18">2026-01-18</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#问题背景">问题背景</a></li><li><a href="#原因排查">原因排查</a></li><li class="depth-3"><a href="#code-node-中生成的日期慢了一天">Code node 中生成的日期慢了一天</a></li><li><a href="#二排查过程">二、排查过程</a></li><li class="depth-3"><a href="#-第一步确认容器时区是否正确">✅ 第一步：确认容器时区是否正确</a></li><li class="depth-3"><a href="#-第二步怀疑-tz--localtime-是否未生效">❌ 第二步：怀疑 TZ / localtime 是否未生效</a></li><li class="depth-3"><a href="#-第三步怀疑是-n8n-code-node-的-bug">❌ 第三步：怀疑是 n8n Code node 的 bug</a></li><li><a href="#四真相这是-n8n-的设计行为不是-bug">四、真相：这是 n8n 的“设计行为”，不是 Bug</a></li><li class="depth-3"><a href="#️-核心结论">⚠️ 核心结论</a></li><li class="depth-3"><a href="#同时要明确三点">同时要明确三点：</a></li><li><a href="#五正确的解决方案">五、正确的解决方案</a></li><li class="depth-3"><a href="#-方案一cron-时间手动减-8-小时最推荐">✅ 方案一：Cron 时间手动减 8 小时（最推荐）</a></li><li class="depth-3"><a href="#-方案二code-node-中显式指定时区处理日期">✅ 方案二：Code node 中显式指定时区（处理日期）</a></li><li class="depth-3"><a href="#输出">输出：</a></li><li class="depth-3"><a href="#-方案三cron-高频触发--本地时间判断进阶">✅ 方案三：Cron 高频触发 + 本地时间判断（进阶）</a></li><li><a href="#六强烈不建议的做法">六、强烈不建议的做法</a></li><li><a href="#七最佳实践总结tldr">七、最佳实践总结（TL;DR）</a></li><li><a href="#八延伸">八、延伸</a></li></ul></nav><div class="prose"><h2 id="问题背景">问题背景</h2>
+<p>我使用 n8n 做自动化，通过 Cron Trigger，每天<strong>早上 7 点</strong>自动执行一个工作流：</p>
+<ul>
+<li>抓取 <strong>当天天气预报</strong></li>
+<li>获取 <strong>农历日</strong></li>
+<li>组合成消息，推送到微信 / 企业微信</li>
+</ul>
+<p>N8N 容器启动时已经明确设置：</p>
+<ul>
+<li><code>TZ=Asia/Shanghai</code></li>
+<li><code>GENERIC_TIMEZONE=Asia/Shanghai</code></li>
+</ul>
+<p>运行多年都没问题。但最近<strong>升级了n8n</strong>之后，出现问题：获取到的是头一天的日期和农历。</p>
+<h2 id="原因排查">原因排查</h2>
+<p>我第一反应是容器的时区没有指定为东八区，</p>
+<h3 id="code-node-中生成的日期慢了一天">Code node 中生成的日期慢了一天</h3>
+<p>工作流中有一个 Code node，用来生成当天日期，后续用这个日期去查农历：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#D73A49">let</span><span style="color:#24292E"> currentDateTime </span><span style="color:#D73A49">=</span><span style="color:#D73A49"> new</span><span style="color:#6F42C1"> Date</span><span style="color:#24292E">();</span></span>
+<span class="line"><span style="color:#D73A49">let</span><span style="color:#24292E"> year </span><span style="color:#D73A49">=</span><span style="color:#24292E"> currentDateTime.</span><span style="color:#6F42C1">getFullYear</span><span style="color:#24292E">();</span></span>
+<span class="line"><span style="color:#D73A49">let</span><span style="color:#24292E"> month </span><span style="color:#D73A49">=</span><span style="color:#24292E"> (currentDateTime.</span><span style="color:#6F42C1">getMonth</span><span style="color:#24292E">() </span><span style="color:#D73A49">+</span><span style="color:#005CC5"> 1</span><span style="color:#24292E">).</span><span style="color:#6F42C1">toString</span><span style="color:#24292E">().</span><span style="color:#6F42C1">padStart</span><span style="color:#24292E">(</span><span style="color:#005CC5">2</span><span style="color:#24292E">, </span><span style="color:#032F62">'0'</span><span style="color:#24292E">);</span></span>
+<span class="line"><span style="color:#D73A49">let</span><span style="color:#24292E"> day </span><span style="color:#D73A49">=</span><span style="color:#24292E"> currentDateTime.</span><span style="color:#6F42C1">getDate</span><span style="color:#24292E">().</span><span style="color:#6F42C1">toString</span><span style="color:#24292E">().</span><span style="color:#6F42C1">padStart</span><span style="color:#24292E">(</span><span style="color:#005CC5">2</span><span style="color:#24292E">, </span><span style="color:#032F62">'0'</span><span style="color:#24292E">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">return</span><span style="color:#24292E"> { currentDate: </span><span style="color:#032F62">`${</span><span style="color:#24292E">year</span><span style="color:#032F62">}${</span><span style="color:#24292E">month</span><span style="color:#032F62">}${</span><span style="color:#24292E">day</span><span style="color:#032F62">}`</span><span style="color:#24292E"> };</span></span></code></pre>
+<p>在 <strong>1 月 18 日早上 7 点（中国时间）</strong> 执行时，得到的却是：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>20260117</span></span></code></pre>
+<p>直接导致日期、农历错位。</p>
+<h2 id="二排查过程">二、排查过程</h2>
+<h3 id="-第一步确认容器时区是否正确">✅ 第一步：确认容器时区是否正确</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">docker</span><span style="color:#032F62"> exec</span><span style="color:#005CC5"> -it</span><span style="color:#032F62"> n8n</span><span style="color:#032F62"> date</span></span></code></pre>
+<p>输出：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Sun Jan 18 22:48:54 CST 2026</span></span></code></pre>
+<p>结论：</p>
+<p>✔ Docker 容器时区 <strong>完全正确</strong></p>
+<hr>
+<h3 id="-第二步怀疑-tz--localtime-是否未生效">❌ 第二步：怀疑 TZ / localtime 是否未生效</h3>
+<p>尝试过：</p>
+<ul>
+<li>
+<p>设置 <code>TZ=Asia/Shanghai</code></p>
+</li>
+<li>
+<p>设置 <code>GENERIC_TIMEZONE=Asia/Shanghai</code></p>
+</li>
+<li>
+<p>挂载 <code>/etc/localtime</code></p>
+</li>
+</ul>
+<p>结果：</p>
+<blockquote>
+<p><strong>Cron Trigger 仍然使用 UTC</strong></p>
+</blockquote>
+<p>说明这不是 Docker / Linux 层面的问题。</p>
+<hr>
+<h3 id="-第三步怀疑是-n8n-code-node-的-bug">❌ 第三步：怀疑是 n8n Code node 的 bug</h3>
+<p>测试代码：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#D73A49">return</span><span style="color:#24292E"> { now: </span><span style="color:#D73A49">new</span><span style="color:#6F42C1"> Date</span><span style="color:#24292E">().</span><span style="color:#6F42C1">toISOString</span><span style="color:#24292E">() };</span></span></code></pre>
+<p>输出：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>2026-01-18T14:45:18.537Z</span></span></code></pre>
+<p>看起来像是 UTC，但这一步反而帮我确认了关键事实。</p>
+<hr>
+<h2 id="四真相这是-n8n-的设计行为不是-bug">四、真相：这是 n8n 的“设计行为”，不是 Bug</h2>
+<h3 id="️-核心结论">⚠️ 核心结论</h3>
+<blockquote>
+<p><strong>n8n 的 Cron Trigger 永远使用 UTC 进行调度</strong></p>
+</blockquote>
+<p>这是官方设计选择，原因包括：</p>
+<ul>
+<li>
+<p>保证工作流在不同时区、不同服务器上行为一致</p>
+</li>
+<li>
+<p>避免夏令时（DST）导致的歧义</p>
+</li>
+<li>
+<p>方便在数据库中统一存储时间</p>
+</li>
+</ul>
+<h3 id="同时要明确三点">同时要明确三点：</h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>是否受 TZ / GENERIC_TIMEZONE 影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker 容器时间</td>
+<td>✅ 是</td>
+</tr>
+<tr>
+<td>Code node <code>Date()</code></td>
+<td>❌ 默认 UTC</td>
+</tr>
+<tr>
+<td><strong>Cron Trigger</strong></td>
+<td>❌ 永远 UTC</td>
+</tr>
+</tbody>
+</table>
+<p>也就是说：</p>
+<blockquote>
+<p><strong>Cron ≠ 系统时间 ≠ Code node 本地时间</strong></p>
+</blockquote>
+<p>这是大多数人第一次踩坑的根源。</p>
+<hr>
+<h2 id="五正确的解决方案">五、正确的解决方案</h2>
+<h3 id="-方案一cron-时间手动减-8-小时最推荐">✅ 方案一：Cron 时间手动减 8 小时（最推荐）</h3>
+<p>如果你希望：</p>
+<blockquote>
+<p><strong>每天 22:00（中国时间）执行</strong></p>
+</blockquote>
+<p>Cron 应该写成：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>14:00 UTC</span></span></code></pre>
+<p>即：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>0 14 * * *</span></span></code></pre>
+<h4 id="常用对照表">常用对照表：</h4>
+<table>
+<thead>
+<tr>
+<th>中国时间</th>
+<th>Cron（UTC）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:00</td>
+<td>00:00</td>
+</tr>
+<tr>
+<td>09:30</td>
+<td>01:30</td>
+</tr>
+<tr>
+<td>12:00</td>
+<td>04:00</td>
+</tr>
+<tr>
+<td>22:00</td>
+<td>14:00</td>
+</tr>
+</tbody>
+</table>
+<p>这是 <strong>生产环境最稳妥的做法</strong>。</p>
+<hr>
+<h3 id="-方案二code-node-中显式指定时区处理日期">✅ 方案二：Code node 中显式指定时区（处理日期）</h3>
+<p>在 Code node 中，<strong>永远不要</strong>直接用：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#6F42C1">getFullYear</span><span style="color:#24292E">()</span></span>
+<span class="line"><span style="color:#6F42C1">getMonth</span><span style="color:#24292E">()</span></span>
+<span class="line"><span style="color:#6F42C1">getDate</span><span style="color:#24292E">()</span></span></code></pre>
+<p>正确写法：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#D73A49">const</span><span style="color:#005CC5"> tz</span><span style="color:#D73A49"> =</span><span style="color:#032F62"> 'Asia/Shanghai'</span><span style="color:#24292E">;</span></span>
+<span class="line"><span style="color:#D73A49">const</span><span style="color:#005CC5"> now</span><span style="color:#D73A49"> =</span><span style="color:#D73A49"> new</span><span style="color:#6F42C1"> Date</span><span style="color:#24292E">();</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">const</span><span style="color:#005CC5"> parts</span><span style="color:#D73A49"> =</span><span style="color:#D73A49"> new</span><span style="color:#24292E"> Intl.</span><span style="color:#6F42C1">DateTimeFormat</span><span style="color:#24292E">(</span><span style="color:#032F62">'en-CA'</span><span style="color:#24292E">, {</span></span>
+<span class="line"><span style="color:#24292E">  timeZone: tz,</span></span>
+<span class="line"><span style="color:#24292E">  year: </span><span style="color:#032F62">'numeric'</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">  month: </span><span style="color:#032F62">'2-digit'</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">  day: </span><span style="color:#032F62">'2-digit'</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">}).</span><span style="color:#6F42C1">formatToParts</span><span style="color:#24292E">(now);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">const</span><span style="color:#005CC5"> map</span><span style="color:#D73A49"> =</span><span style="color:#24292E"> Object.</span><span style="color:#6F42C1">fromEntries</span><span style="color:#24292E">(parts.</span><span style="color:#6F42C1">map</span><span style="color:#24292E">(</span><span style="color:#E36209">p</span><span style="color:#D73A49"> =&gt;</span><span style="color:#24292E"> [p.type, p.value]));</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">return</span><span style="color:#24292E"> {</span></span>
+<span class="line"><span style="color:#24292E">  currentDate: </span><span style="color:#032F62">`${</span><span style="color:#24292E">map</span><span style="color:#032F62">.</span><span style="color:#24292E">year</span><span style="color:#032F62">}${</span><span style="color:#24292E">map</span><span style="color:#032F62">.</span><span style="color:#24292E">month</span><span style="color:#032F62">}${</span><span style="color:#24292E">map</span><span style="color:#032F62">.</span><span style="color:#24292E">day</span><span style="color:#032F62">}`</span></span>
+<span class="line"><span style="color:#24292E">};</span></span></code></pre>
+<h3 id="输出">输出：</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>20260118</span></span></code></pre>
+<hr>
+<h3 id="-方案三cron-高频触发--本地时间判断进阶">✅ 方案三：Cron 高频触发 + 本地时间判断（进阶）</h3>
+<p>如果你不想心算 UTC：</p>
+<ul>
+<li>
+<p>Cron：每 5 分钟 / 每 10 分钟</p>
+</li>
+<li>
+<p>Code node 判断 <strong>中国时间是否满足条件</strong></p>
+</li>
+</ul>
+<p>示例：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="js"><code><span class="line"><span style="color:#D73A49">const</span><span style="color:#005CC5"> hour</span><span style="color:#D73A49"> =</span><span style="color:#6F42C1"> Number</span><span style="color:#24292E">(</span></span>
+<span class="line"><span style="color:#D73A49">  new</span><span style="color:#6F42C1"> Date</span><span style="color:#24292E">().</span><span style="color:#6F42C1">toLocaleString</span><span style="color:#24292E">(</span><span style="color:#032F62">'en-US'</span><span style="color:#24292E">, {</span></span>
+<span class="line"><span style="color:#24292E">    timeZone: </span><span style="color:#032F62">'Asia/Shanghai'</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">    hour: </span><span style="color:#032F62">'2-digit'</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">    hour12: </span><span style="color:#005CC5">false</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#24292E">  })</span></span>
+<span class="line"><span style="color:#24292E">);</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">if</span><span style="color:#24292E"> (hour </span><span style="color:#D73A49">===</span><span style="color:#005CC5"> 22</span><span style="color:#24292E">) {</span></span>
+<span class="line"><span style="color:#D73A49">  return</span><span style="color:#24292E"> [{ run: </span><span style="color:#005CC5">true</span><span style="color:#24292E"> }];</span></span>
+<span class="line"><span style="color:#24292E">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49">return</span><span style="color:#24292E"> [];</span></span></code></pre>
+<p>适合复杂条件调度，但不适合简单定时。</p>
+<hr>
+<h2 id="六强烈不建议的做法">六、强烈不建议的做法</h2>
+<p>❌ 依赖容器时区影响 Cron<br>
+❌ 使用 <code>toISOString()</code> 生成业务日期<br>
+❌ 在 Code node 中假设 <code>Date()</code> 是本地时间<br>
+❌ 试图“修复” n8n 的 Cron 行为</p>
+<p>这些都会让问题在将来再次出现。</p>
+<hr>
+<h2 id="七最佳实践总结tldr">七、最佳实践总结（TL;DR）</h2>
+<ul>
+<li>
+<p><strong>Cron Trigger：永远按 UTC 思考</strong></p>
+</li>
+<li>
+<p><strong>时间展示 / 业务日期：必须显式指定 Asia/Shanghai</strong></p>
+</li>
+<li>
+<p><strong>不要相信默认行为</strong></p>
+</li>
+<li>
+<p>把“时区”当成显式参数，而不是隐含前提</p>
+</li>
+</ul>
+<p>如果你的自动化流程：</p>
+<ul>
+<li>
+<p>涉及日期边界</p>
+</li>
+<li>
+<p>涉及每日任务</p>
+</li>
+<li>
+<p>涉及财务 / 日志 / 报表</p>
+</li>
+</ul>
+<p>那么这个问题 <strong>迟早会踩</strong>。</p>
+<p>早点理解，少掉几个坑。</p>
+<hr>
+<h2 id="八延伸">八、延伸</h2>
+<p>后续可以继续深入的点包括：</p>
+<ul>
+<li>
+<p>n8n 内部是如何存储 Cron 的</p>
+</li>
+<li>
+<p><code>$now</code> / Expression 的时区规则</p>
+</li>
+<li>
+<p>多时区任务如何设计更安全</p>
+</li>
+</ul>
+<p>如果你也踩过这个坑，希望这篇记录能帮你节省几个小时的排查时间。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=n8n">n8n</a><a class="tag" href="/search/?q=Cron">Cron</a><a class="tag" href="/search/?q=%E6%97%B6%E5%8C%BA">时区</a><a class="tag" href="/search/?q=%E8%87%AA%E5%8A%A8%E5%8C%96">自动化</a><a class="tag" href="/search/?q=Docker">Docker</a><a class="tag" href="/search/?q=UTC">UTC</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/sql-to-csv-converter/"><span class="label">← 上一篇（更早）</span><div class="t">SQL to CSV Converter：为产品或运营人员打造的数据格式转换利器</div></a><a class="next" href="/posts/install-openclaw-on-old-phone-with-termux/"><span class="label">下一篇（更新）→</span><div class="t">用你的旧手机运行 OpenClaw，省下买服务器的钱</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

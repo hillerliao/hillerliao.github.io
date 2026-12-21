@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>如何发布 pelican 到 github pages · 廖智海</title><meta name="description" content="Short version for index and feeds"><link rel="canonical" href="https://zhihai.me/posts/publish-pelican-to-ghp/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="如何发布 pelican 到 github pages · 廖智海"><meta property="og:description" content="Short version for index and feeds"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/publish-pelican-to-ghp/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker"><a href="/archive/">旧档案</a></div><h1>如何发布 pelican 到 github pages</h1><div class="post-meta"><time datetime="2021-12-26">2021-12-26</time><span>旧档案</span></div></header><div class="prose"><p>去年决定将静态博客的生成工具从 hexo 改成基于 Python 的 pelican，初次搬运之后就没在动过，以至于已经忘了该如何更新。</p>
+<p>为避免再次遗忘，现决定将发布过程写下来。</p>
+<h2 id="第一次配置环境">第一次配置环境</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># 进入项目根目录  </span></span>
+<span class="line"><span>pipenv shell  </span></span>
+<span class="line"><span>pip install pelican markdown</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span># change theme Enter prject home directory, run </span></span>
+<span class="line"><span>git clone https://github.com/getpelican/pelican-themes.git</span></span></code></pre>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># generate html pages</span></span>
+<span class="line"><span>pelican content</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span># preview </span></span>
+<span class="line"><span>pelican -l -b 0.0.0.0 -p 8082 -r</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span># publish to github pages</span></span>
+<span class="line"><span>pip install ghp-import=2.1.0</span></span>
+<span class="line"><span>ghp-import output -b gh-pages</span></span>
+<span class="line"><span>git push origin gh-pages</span></span></code></pre>
+</div><div class="post-tags"><a class="tag" href="/search/?q=pelican">pelican</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/deploy-flask-project-on-android/"><span class="label">← 上一篇（更早）</span><div class="t">部署Flask项目到手机上 并供外网访问</div></a><a class="next" href="/posts/termux-frpc-openclaw-service-survival/"><span class="label">下一篇（更新）→</span><div class="t">Termux 环境下 frpc 和 OpenClaw 服务保活方案</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

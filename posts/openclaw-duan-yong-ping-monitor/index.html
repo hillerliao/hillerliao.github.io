@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操） · 廖智海</title><meta name="description" content="过完年，相信你已经多多少少听说过 OpenClaw 这个词。 简单一句话概括： 它是一个 能理解你意图、替你干活的 AI Agent ，有点像 Siri + DeepSeek + 自动化工具 的结合体。"><link rel="canonical" href="https://zhihai.me/posts/openclaw-duan-yong-ping-monitor/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操） · 廖智海"><meta property="og:description" content="过完年，相信你已经多多少少听说过 OpenClaw 这个词。 简单一句话概括： 它是一个 能理解你意图、替你干活的 AI Agent ，有点像 Siri + DeepSeek + 自动化工具 的结合体。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/openclaw-duan-yong-ping-monitor/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操）</h1><div class="post-meta"><time datetime="2026-02-25">2026-02-25</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#一个痛点信息太多但重点太少">一个痛点：信息太多，但重点太少</a></li><li><a href="#实际效果预览">实际效果预览</a></li><li><a href="#整体架构非常简单">整体架构（非常简单）</a></li><li><a href="#实现过程全程自然语言没写代码">实现过程：全程自然语言，没写代码</a></li><li class="depth-3"><a href="#-先说清楚目标">① 先说清楚目标</a></li><li class="depth-3"><a href="#-rss-不稳定那就让-openclaw-自己部署">② RSS 不稳定？那就让 OpenClaw 自己部署</a></li><li class="depth-3"><a href="#-核心价值不是关键词而是理解内容">③ 核心价值：不是关键词，而是“理解内容”</a></li><li class="depth-3"><a href="#-消息推送">④ 消息推送</a></li><li><a href="#那用别的工具不行吗">那用别的工具不行吗？</a></li><li><a href="#下一步我准备怎么升级">下一步我准备怎么升级？</a></li><li><a href="#写在最后">写在最后</a></li></ul></nav><div class="prose"><p>过完年，相信你已经多多少少听说过 <strong>OpenClaw</strong> 这个词。</p>
+<p>简单一句话概括：</p>
+<blockquote>
+<p>它是一个<strong>能理解你意图、替你干活的 AI Agent</strong>，有点像 <em>Siri + DeepSeek + 自动化工具</em> 的结合体。</p>
+</blockquote>
+<p>很多人拿到 OpenClaw 后，第一反应往往是：</p>
+<blockquote>
+<p>👉 <em>“这东西到底能干啥？”</em></p>
+</blockquote>
+<p>这篇文章，我不讲概念，只讲一个<strong>我自己已经跑起来的真实案例</strong>：
+<strong>如何用 OpenClaw，智能监控段永平的投资动态，只推送“有价值的信息”。</strong></p>
+<p>如果你关注的不是投资人，而是娱乐明星、行业大佬、KOL，道理完全一样。</p>
+<h2 id="一个痛点信息太多但重点太少">一个痛点：信息太多，但重点太少</h2>
+<p>如果你是价值投资者，大概率关注过投资人 <strong>段永平</strong>。</p>
+<p>他的特点很鲜明：</p>
+<ul>
+<li>
+<p>几乎<strong>只在雪球发言</strong></p>
+</li>
+<li>
+<p>发言频率不高，但<strong>含金量极高</strong></p>
+</li>
+<li>
+<p>内容混杂：</p>
+<ul>
+<li>投资观点</li>
+<li>生活闲聊</li>
+<li>回复网友</li>
+</ul>
+</li>
+</ul>
+<p><strong>雪球</strong>本身提供了「订阅用户动态」功能，这已经是一个不错的基础能力。</p>
+<p>但实际用下来会发现一个问题：</p>
+<blockquote>
+<p>❌ <strong>所有内容都会推送，混在一起</strong></p>
+</blockquote>
+<p>你真正想看到的，可能只有这些：</p>
+<ul>
+<li>提到 <strong>具体公司</strong></li>
+<li>涉及 <strong>买入 / 持仓 / 估值判断</strong></li>
+<li>能反映其<strong>投资逻辑变化</strong>的发言</li>
+</ul>
+<p>那么问题来了：</p>
+<blockquote>
+<p><strong>能不能：只在“有投资价值”的时候提醒我？</strong></p>
+</blockquote>
+<p>答案是：<strong>可以，而且我已经跑起来了。</strong></p>
+<h2 id="实际效果预览">实际效果预览</h2>
+<p>这是我在 <strong>Telegram</strong> 上收到的真实推送示例：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>🚨 段永平雪球更新【重点】</span></span>
+<span class="line"><span>📝 内容：回复网友关于期权操作和阿里持仓看法</span></span>
+<span class="line"><span>💡 看法：70元买阿里足够便宜，体现其长期价值投资理念</span></span>
+<span class="line"><span>🔗 原文：https://xueqiu.com/1247347556/376663072</span></span></code></pre>
+<p>其中这个 <strong>「【重点】」</strong>，并不是我手动加的，而是我给 OpenClaw 设定的<strong>条件告警规则</strong>：</p>
+<blockquote>
+<p><strong>只要段永平的发言中：</strong></p>
+<ul>
+<li>提到具体公司（如：苹果、腾讯、阿里、茅台、Google 等）</li>
+<li>且语义上与投资相关
+👉 就自动标记为重点，并给出 AI 解读</li>
+</ul>
+</blockquote>
+<h2 id="整体架构非常简单">整体架构（非常简单）</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>雪球 → RSSHub → OpenClaw 定时任务</span></span>
+<span class="line"><span>     → AI 语义判断</span></span>
+<span class="line"><span>     → 消息推送（Telegram / 微信）</span></span></code></pre>
+<p>OpenClaw 部署在云服务器上，<strong>便宜、省心、7×24 小时运行</strong>。</p>
+<p>如果你不想买服务器，用闲置旧手机也行。
+👉 之前我写过一篇完整教程：《<a href="https://mp.weixin.qq.com/s/KASWkkuD2-Q5f22FDQ7bNA">不用买服务器！旧手机免费运行 OpenClaw</a>》</p>
+<hr>
+<h2 id="实现过程全程自然语言没写代码">实现过程：全程自然语言，没写代码</h2>
+<p>这是我最想分享的部分。</p>
+<p>整个系统，我<strong>没有手动写一行代码</strong>，全部是跟 OpenClaw 对话完成的。</p>
+<h3 id="-先说清楚目标">① 先说清楚目标</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>我：帮我监控投资人段永平的最新动态，</span></span>
+<span class="line"><span>    可以通过 RSS 地址获取新内容。</span></span></code></pre>
+<p>然后我把 RSS 地址丢给它：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>https://&lt;my domain&gt;/xueqiu/user/1247347556</span></span></code></pre>
+<p>这个 RSS 是我用开源项目 <strong>RSSHub-Python</strong> 生成的。
+本质上，它把段永平的雪球帖子，转换成<strong>机器更容易处理的数据格式</strong>。</p>
+<p>我还特意强调了一点：</p>
+<blockquote>
+<p>⚠️ <strong>只在“有新帖子”时才提醒</strong></p>
+</blockquote>
+<hr>
+<h3 id="-rss-不稳定那就让-openclaw-自己部署">② RSS 不稳定？那就让 OpenClaw 自己部署</h3>
+<p>一开始我用的是别人提供的 RSS 地址，不太稳定，我就想到自己部署一套RSSHub-Python服务。于是对话变成了这样：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>我：这个项目能部署吗？</span></span>
+<span class="line"><span>   https://github.com/hillerliao/rsshub-python</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>AI：支持 Docker / Vercel / 本地部署</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>我：Docker 吧</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>AI：网络问题……</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>我：那就本地部署</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>(若干分钟后...)</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>AI：部署成功，地址 http://127.0.0.1/xueqiu/user/1247347556</span></span></code></pre>
+<p>为了测试验证，可以让OpenClaw给你请求该地址实际获取到的内容。</p>
+<p>这个项目内部依赖浏览器环境抓取页面，如果环境不完整，可能会报错。如果你获取到的是这种字样的： <code>Playwright not supported on Vercel</code>，发给OpenClaw，让它安装一下 Playwright，具体是啥不用管。</p>
+<p>整个过程，<strong>OpenClaw 自己解决依赖、环境、启动问题</strong>，我基本只是做选择题。</p>
+<p>一个小插曲，它把我已经存在的一个网页服务给搞成404无法访问了，幸好后来让它帮忙修复了。改坏东西是OpenClaw容易犯的毛病。所以初期尝试的时候，建议在闲置电脑或独立服务器上部署。</p>
+<blockquote>
+<p>如果你是云服务器，建议 4G 内存以上<br>
+中国大陆服务器可用 <a href="https://gitee.com/hillerliao/rsshub-python">Gitee 镜像</a>，或让 OpenClaw 用 <code>r.jina.ai</code> 访问 GitHub 版地址。</p>
+</blockquote>
+<hr>
+<h3 id="-核心价值不是关键词而是理解内容">③ 核心价值：不是关键词，而是“理解内容”</h3>
+<p>我只说了一句话：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>我：提到具体公司时要重点提醒</span></span></code></pre>
+<p>OpenClaw 背后做的事情，其实是：</p>
+<ul>
+<li><strong>语义理解</strong></li>
+<li><strong>上下文判断</strong></li>
+<li><strong>投资 vs 生活区分</strong></li>
+</ul>
+<p>举个最关键的例子：</p>
+<ul>
+<li>✅「70 元买阿里很便宜」 → <strong>重点</strong></li>
+<li>❌「今天吃了个苹果」 → <strong>不提醒</strong></li>
+</ul>
+<p>这一步，是传统自动化工具<strong>最难做到的地方</strong>。</p>
+<hr>
+<h3 id="-消息推送">④ 消息推送</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>我：推送到 Telegram  </span></span>
+<span class="line"><span>AI：已配置完成</span></span></code></pre>
+<p>就这么结束了。（现在简单是因为之前费力气调通了消息通道。😅）</p>
+<hr>
+<h2 id="那用别的工具不行吗">那用别的工具不行吗？</h2>
+<p>行，但体验完全不一样。</p>
+<p>我之前用 <strong>N8N</strong> （一个开源的低代码服务）搭过类似流程，简单对比一下：</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>N8N</th>
+<th>OpenClaw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>部署</td>
+<td>需要自己部署</td>
+<td>几乎无感</td>
+</tr>
+<tr>
+<td>配置</td>
+<td>画节点 + 写 JS</td>
+<td>自然语言</td>
+</tr>
+<tr>
+<td>判断逻辑</td>
+<td>关键词为主</td>
+<td>语义理解</td>
+</tr>
+<tr>
+<td>AI 能力</td>
+<td>需额外集成</td>
+<td>首次填大模型API KEY即可</td>
+</tr>
+</tbody>
+</table>
+<p>当时为了判断“是否为新帖子”，我写了不少 JS，调试非常痛苦。</p>
+<p><strong>本质差异只有一句话：</strong></p>
+<blockquote>
+<p>OpenClaw 能“看懂你在说什么”，
+而传统自动化工具，只是在“对字符串”。</p>
+</blockquote>
+<p>我用的是 MiniMax 的大模型，它在中文语境下，对投资语义的区分非常准确。</p>
+<p>而且后续要优化，直接和机器人通过聊天沟通就行了，不需要登录相关工具后台去来回调试操作。</p>
+<h2 id="下一步我准备怎么升级">下一步我准备怎么升级？</h2>
+<p>现在系统已经稳定运行，但我还打算继续加东西：</p>
+<ol>
+<li>
+<p><strong>媒体监控</strong></p>
+<ul>
+<li>不止雪球</li>
+<li>自动抓取段永平相关持仓、采访、报道</li>
+</ul>
+</li>
+<li>
+<p><strong>周期报告</strong></p>
+<ul>
+<li>每周 / 每月</li>
+<li>自动汇总观点变化</li>
+<li>AI 生成分析摘要</li>
+</ul>
+</li>
+</ol>
+<h2 id="写在最后">写在最后</h2>
+<p>以前，搭一个这样的<strong>智能信息监控系统</strong>，
+意味着：服务器 + 脚本 + 定时任务 + 调试。</p>
+<p>现在，只需要动动嘴就把活儿干了。一旦用上，以前的工具好比是手动挡，OpenClaw好比是自动驾驶。</p>
+<p>这就是 <strong>OpenClaw + AI Agent</strong> 真正让我感到“有代际差异”的地方。</p>
+<hr>
+<p>👉 <strong>你最想监控的是哪位投资人 / 行业大佬？</strong>
+欢迎在评论区留言。</p>
+<p>如果你在搭建过程中踩坑，或者想看后续升级方案，也欢迎进群交流。</p>
+<p><img src="/images/a416b9ca688bec9e83693414c4075eb3.png" alt=""></p>
+<p>如果需要购买MiniMax的大模型API，可以点击原读原文以9折优惠购买。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=openclaw">openclaw</a><a class="tag" href="/search/?q=%E6%AE%B5%E6%B0%B8%E5%B9%B3">段永平</a><a class="tag" href="/search/?q=ai">ai</a><a class="tag" href="/search/?q=%E8%87%AA%E5%8A%A8%E5%8C%96">自动化</a><a class="tag" href="/search/?q=%E6%8A%95%E8%B5%84">投资</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/termux-frpc-openclaw-auto-restart/"><span class="label">← 上一篇（更早）</span><div class="t">Termux 环境下 frpc 和 OpenClaw 服务保活方案</div></a><a class="next" href="/posts/prevent-openclaw-from-filling-up-your-disk/"><span class="label">下一篇（更新）→</span><div class="t">我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>不仅龙虾，旧手机也能跑 Hermes Agent（安装实录） · 廖智海</title><meta name="description" content="记录一次在安卓手机上，通过 Termux 部署 Hermes Agent 的实际过程。"><link rel="canonical" href="https://zhihai.me/posts/termux-hermes-agent-install-guide/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="不仅龙虾，旧手机也能跑 Hermes Agent（安装实录） · 廖智海"><meta property="og:description" content="记录一次在安卓手机上，通过 Termux 部署 Hermes Agent 的实际过程。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/termux-hermes-agent-install-guide/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>不仅龙虾，旧手机也能跑 Hermes Agent（安装实录）</h1><div class="post-meta"><time datetime="2026-04-23">2026-04-23</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#需求背景">需求背景</a></li><li><a href="#前置条件">前置条件</a></li><li><a href="#什么是-termux">什么是 Termux</a></li><li><a href="#方法一一键安装">方法一：一键安装</a></li><li><a href="#方法二手动安装">方法二：手动安装</a></li><li class="depth-3"><a href="#1️⃣-安装系统依赖">1️⃣ 安装系统依赖</a></li><li class="depth-3"><a href="#2️⃣-设置-android_api_level">2️⃣ 设置 ANDROID_API_LEVEL</a></li><li class="depth-3"><a href="#3️⃣-克隆仓库">3️⃣ 克隆仓库</a></li><li class="depth-3"><a href="#4️⃣-安装-python-依赖">4️⃣ 安装 Python 依赖</a></li><li class="depth-3"><a href="#5️⃣-初始化配置">5️⃣ 初始化配置</a></li><li class="depth-3"><a href="#6️⃣-验证安装">6️⃣ 验证安装</a></li><li><a href="#常用命令">常用命令</a></li><li><a href="#后台运行说明">后台运行说明</a></li><li><a href="#功能使用">功能使用</a></li><li><a href="#已知限制">已知限制</a></li><li><a href="#总结">总结</a></li></ul></nav><div class="prose"><h2 id="需求背景">需求背景</h2>
+<p>近期 AI Agent 相关项目关注度较高，例如在“龙虾（OpenClaw）“之后，一些类似工具，尤其是 Hermes Agent 开始被更多人尝试。就像 OpenClaw，除了在电脑或服务器上运行，这类工具基本都可以在移动设备上部署，只是可能有一些细微差异需要注意。</p>
+<p>手机具备以下特点：</p>
+<ul>
+<li>长时间在线</li>
+<li>自带网络环境</li>
+<li>可作为低成本运行节点</li>
+</ul>
+<p>这里记录一次在<strong>安卓手机上，通过 Termux 部署 Hermes Agent</strong> 的实际过程。</p>
+<h2 id="前置条件">前置条件</h2>
+<p>开始之前，需满足：</p>
+<ul>
+<li>一部安卓手机（建议 RAM ≥ 4GB）</li>
+<li>可能需要魔法上网</li>
+<li>安装 Termux App（建议 F-Droid 版本）</li>
+</ul>
+<h2 id="什么是-termux">什么是 Termux</h2>
+<p>Termux 是一个在安卓系统上提供 Linux 命令行环境的应用，可以执行常见的包管理、编译和脚本操作。安装后可以通过 <code>pkg</code> 管理软件包。</p>
+<h2 id="方法一一键安装">方法一：一键安装</h2>
+<p>在 Termux 中下载脚本并执行安装：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">curl</span><span style="color:#005CC5"> -O</span><span style="color:#032F62"> https://raw.githubusercontent.com/hillerliao/termux-hermes-agent/main/install-termux.sh</span></span>
+<span class="line"><span style="color:#6F42C1">bash</span><span style="color:#032F62"> install-termux.sh</span></span></code></pre>
+<p>该脚本会执行以下操作：</p>
+<ul>
+<li>检测运行环境</li>
+<li>安装系统依赖</li>
+<li>安装 Python 环境</li>
+<li>克隆 Hermes Agent 仓库</li>
+<li>安装 Python 依赖</li>
+</ul>
+<blockquote>
+<p>执行过程中会出现编译输出（Rust / C 扩展）。⚠️ 视手机配置和网络情况，执行过程可能非常耗时，下文方法二也是如此。</p>
+</blockquote>
+<h2 id="方法二手动安装">方法二：手动安装</h2>
+<p>如需手动执行，或一键脚本运行异常，可按以下步骤操作。</p>
+<h3 id="1️⃣-安装系统依赖">1️⃣ 安装系统依赖</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> update</span></span>
+<span class="line"><span style="color:#6F42C1">pkg</span><span style="color:#032F62"> install</span><span style="color:#005CC5"> -y</span><span style="color:#032F62"> git</span><span style="color:#032F62"> build-essential</span><span style="color:#032F62"> clang</span><span style="color:#032F62"> cmake</span><span style="color:#032F62"> rust</span><span style="color:#032F62"> python</span></span></code></pre>
+<p>用于安装编译和运行所需的基础环境，包括：</p>
+<ul>
+<li>git（用于克隆项目代码）</li>
+<li>Python 运行环境</li>
+<li>C / C++ 编译工具链（clang）</li>
+<li>Rust 编译环境（部分依赖需要）</li>
+</ul>
+<h3 id="2️⃣-设置-android_api_level">2️⃣ 设置 ANDROID_API_LEVEL</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#D73A49">export</span><span style="color:#24292E"> ANDROID_API_LEVEL</span><span style="color:#D73A49">=</span><span style="color:#24292E">$(</span><span style="color:#6F42C1">getprop</span><span style="color:#032F62"> ro.build.version.sdk</span><span style="color:#24292E">)</span></span></code></pre>
+<p>该变量用于告知编译工具当前安卓系统的 API 等级，部分依赖在编译时会用到。可写入：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#005CC5">echo</span><span style="color:#032F62"> 'export ANDROID_API_LEVEL=$(getprop ro.build.version.sdk)'</span><span style="color:#D73A49"> &gt;&gt;</span><span style="color:#032F62"> ~/.bashrc</span></span></code></pre>
+<p>用于在每次启动 Termux 时自动生效。</p>
+<h3 id="3️⃣-克隆仓库">3️⃣ 克隆仓库</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">git</span><span style="color:#032F62"> clone</span><span style="color:#032F62"> https://github.com/nousresearch/hermes-agent.git</span><span style="color:#032F62"> ~/hermes-agent</span></span></code></pre>
+<p>将 Hermes Agent 源代码下载到本地目录，用于后续安装。</p>
+<h3 id="4️⃣-安装-python-依赖">4️⃣ 安装 Python 依赖</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#005CC5">cd</span><span style="color:#032F62"> ~/hermes-agent</span></span>
+<span class="line"><span style="color:#6F42C1">pip</span><span style="color:#032F62"> install</span><span style="color:#005CC5"> -e</span><span style="color:#032F62"> .</span></span></code></pre>
+<p>安装项目所需的 Python 依赖，并以“开发模式”安装当前项目，使 <code>hermes</code> 命令可用。</p>
+<blockquote>
+<p>说明：仓库自带的 <code>install.sh</code> 面向标准 Linux 环境，Termux 中不使用。</p>
+</blockquote>
+<h3 id="5️⃣-初始化配置">5️⃣ 初始化配置</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">hermes</span><span style="color:#032F62"> setup</span></span></code></pre>
+<p>运行交互式配置向导，用于设置：</p>
+<ul>
+<li>模型 API Key</li>
+<li>基本运行参数</li>
+</ul>
+<p>配置文件默认生成在：<code>~/.hermes/config.yaml</code></p>
+<blockquote>
+<p>⚠️ 输入大模型的 API Key 时可能看上去没反应，但实际上已经输入成功，继续回车下一步就行。</p>
+</blockquote>
+<h3 id="6️⃣-验证安装">6️⃣ 验证安装</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">hermes</span><span style="color:#005CC5"> --version</span></span></code></pre>
+<p>用于确认 Hermes Agent 已正确安装，并可正常调用。</p>
+<h2 id="常用命令">常用命令</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">hermes</span><span style="color:#005CC5"> --version</span></span>
+<span class="line"><span style="color:#6F42C1">hermes</span><span style="color:#032F62"> setup</span></span>
+<span class="line"><span style="color:#6F42C1">hermes</span></span></code></pre>
+<h2 id="后台运行说明">后台运行说明</h2>
+<ul>
+<li>设备需保持供电</li>
+<li>关闭系统电池优化</li>
+<li>避免 Termux 被系统回收</li>
+</ul>
+<h2 id="功能使用">功能使用</h2>
+<p>安装完成并配置后，可实现：</p>
+<ul>
+<li>通过消息平台与 Agent 通信</li>
+<li>执行定时任务</li>
+<li>接入扩展能力</li>
+<li>执行基础自动化任务</li>
+</ul>
+<h2 id="已知限制">已知限制</h2>
+<ul>
+<li>性能受限于手机硬件</li>
+<li>部分依赖在 ARM 架构不可用</li>
+<li>安装过程包含编译步骤，耗时较长</li>
+</ul>
+<h2 id="总结">总结</h2>
+<p>该过程本质为：</p>
+<ul>
+<li>使用 Termux 提供 Linux 环境</li>
+<li>在本地安装 Hermes Agent</li>
+<li>通过配置实现运行</li>
+</ul>
+<p>适用于在移动设备上进行基础 Agent 部署测试。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=hermes%20agent">hermes agent</a><a class="tag" href="/search/?q=termux">termux</a><a class="tag" href="/search/?q=android">android</a><a class="tag" href="/search/?q=self-hosted">self-hosted</a><a class="tag" href="/search/?q=ai%20agent">ai agent</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/openclaw-multi-agent-tutorial/"><span class="label">← 上一篇（更早）</span><div class="t">OpenClaw多Agent配置实战（多BOT版）</div></a><a class="next" href="/posts/openclaw-hermes-agent-web-scraping/"><span class="label">下一篇（更新）→</span><div class="t">OpenClaw 老是访问不了网页？试试 Hermes Agent</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

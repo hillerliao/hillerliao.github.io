@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>免装单词App，在 iPhone 锁屏随机显示单词 · 廖智海</title><meta name="description" content="免装单词App，在iPhone锁屏随机显示单词！这样，你每天解锁手机的时候，都能顺便瞟一眼单词，日积月累，词汇量自然水涨船高！"><link rel="canonical" href="https://zhihai.me/posts/randomly-show-a-word-on-ios-lockscreen/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="免装单词App，在 iPhone 锁屏随机显示单词 · 廖智海"><meta property="og:description" content="免装单词App，在iPhone锁屏随机显示单词！这样，你每天解锁手机的时候，都能顺便瞟一眼单词，日积月累，词汇量自然水涨船高！"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/randomly-show-a-word-on-ios-lockscreen/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--blue)"><a href="/columns/dad/">奶爸实验室</a></div><h1>免装单词App，在 iPhone 锁屏随机显示单词</h1><div class="post-meta"><time datetime="2024-10-17">2024-10-17</time><span>奶爸实验室</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#需要的工具">需要的工具</a></li><li><a href="#脚本代码">脚本代码</a></li><li><a href="#设置为锁屏组件">设置为锁屏组件</a></li><li><a href="#更多可能">更多可能</a></li></ul></nav><div class="prose"><p>亲爱的朋友们，你是否曾经为背单词而烦恼？是否觉得用手机时有很多零碎时间没有利用上？</p>
+<p>今天，我要给大家带来一个神奇的方法——免装单词App，在iPhone锁屏随机显示单词！这样，你每天解锁手机的时候，都能顺便瞟一眼单词，日积月累，词汇量自然水涨船高！</p>
+<p>有些背单词软件可能有提供这种功能，但通常有一些问题：单词列表不受自己控制，显示的内容无法自定义，搞不好还收费。</p>
+<p>今天我就来给大家介绍一种免费实现自定义锁屏单词小组件的办法。</p>
+<h2 id="需要的工具">需要的工具</h2>
+<ul>
+<li>iPhone；</li>
+<li>Scriptable</li>
+</ul>
+<p>Scriptable是一款iOS应用程序，允许用户使用JavaScript自动化构建和自定义桌面或锁屏小部件。</p>
+<p>得益于优秀的 Scriptable（苹果应用商店的开发者工具类排名前十），我们只需要写一点简单的基于JavaScript的脚本，就能干很多事情。</p>
+<h2 id="脚本代码">脚本代码</h2>
+<p>借助ChatGPT，把需求描述一番，很快就有了如下脚本：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>// 指定RSS源的URL</span></span>
+<span class="line"><span>const url = "https://politepol.com/fd/f1NYOd8OAcsA.xml";</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 使用fetch来获取RSS数据</span></span>
+<span class="line"><span>let req = new Request(url);</span></span>
+<span class="line"><span>let rssData = await req.loadString();</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 输出RSS数据到日志</span></span>
+<span class="line"><span>console.log(rssData);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 使用正则表达式解析RSS中的内容，ChatGPT给的参考代码中变量名为title，这里实际选择读取摘要。</span></span>
+<span class="line"><span>let titles = [];</span></span>
+<span class="line"><span>let regex = /&lt;description&gt;(.*?)&lt;\/description&gt;/g;</span></span>
+<span class="line"><span>let match;</span></span>
+<span class="line"><span>while ((match = regex.exec(rssData)) !== null) {</span></span>
+<span class="line"><span>    titles.push(match[1]);</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 创建一个Widget展示RSS摘要</span></span>
+<span class="line"><span>let widget = new ListWidget();</span></span>
+<span class="line"><span>widget.backgroundColor = new Color("#1a1a1a");</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 如果解析到的摘要为空，显示占位符</span></span>
+<span class="line"><span>if (titles.length === 0) {</span></span>
+<span class="line"><span>    let placeholder = widget.addText("No RSS data available");</span></span>
+<span class="line"><span>    placeholder.textColor = Color.white();</span></span>
+<span class="line"><span>    placeholder.font = Font.systemFont(12);</span></span>
+<span class="line"><span>} else {</span></span>
+<span class="line"><span>    // 添加RSS摘要到Widget</span></span>
+<span class="line"><span>    for (let i = 0; i &lt; Math.min(titles.length, 3); i++) {</span></span>
+<span class="line"><span>        let title = titles[i];</span></span>
+<span class="line"><span>        let text = widget.addText(title);</span></span>
+<span class="line"><span>        text.textColor = Color.white();</span></span>
+<span class="line"><span>        text.font = Font.systemFont(12);</span></span>
+<span class="line"><span>        widget.addSpacer(4);</span></span>
+<span class="line"><span>    }</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 设置Widget定期刷新，设为30分钟。</span></span>
+<span class="line"><span>widget.refreshAfterDate = new Date(Date.now() + 1000 * 60 * 30);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 预览Widget</span></span>
+<span class="line"><span>if (config.runsInWidget) {</span></span>
+<span class="line"><span>    Script.setWidget(widget);</span></span>
+<span class="line"><span>} else {</span></span>
+<span class="line"><span>    widget.presentMedium();</span></span>
+<span class="line"><span>}</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>Script.complete();</span></span></code></pre>
+<p>具体代码是什么意思，我们就不用管太多了，只需要注意替换数据源地址就行。上述示例的 RSS 地址 <code>https://politepol.com/fd/f1NYOd8OAcsA.xml</code> 系通过名为 <a href="https://politepol.com/">politepol</a> 的网页生成RSS服务将 <code>https://pyrss.vercel.app/word/jlpt2</code>页面的日语N2单词转换而成。如果想要英文单词，请联系我。</p>
+<p>你可以在Scriptable上先运行脚本以验证数据是否获取成功，然后再进行下一步的设置。</p>
+<h2 id="设置为锁屏组件">设置为锁屏组件</h2>
+<p>接下来，开始编辑锁屏界面。添加 Scriptable 小组件，并选取刚才添加到 Scriptable 的脚本，即告完成。</p>
+<p><img src="https://fastly.jsdelivr.net/gh/henrylovemiller/img@main/1727536737513%E9%94%81%E5%B1%8F%E5%8D%95%E8%AF%8D.png" alt=""></p>
+<h2 id="更多可能">更多可能</h2>
+<p>也可以把小组件钉在手机桌面上。相比锁屏界面，桌面组件效果对样式要求更高，可以通过修改脚本中的样式代码让桌面小组件变得更加漂亮。</p>
+<p>此外，不仅仅是单词，天气、热搜、格言、倒数日之类的小组件，都可以借助Scriptable实现，核心就是换个数据和显示样式，本质都一样。只要你有想法，借助ChatGPT大概率能实现，一次不行，再试一次。</p>
+<p>如果觉得这篇文章有意思，对你有启发，欢迎点个赞。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=%E5%B0%8F%E5%B7%A5%E5%85%B7">小工具</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/control-wifi-to-raise-productivity/"><span class="label">← 上一篇（更早）</span><div class="t">让上网变得麻烦一点 效率就能提高一点</div></a><a class="next" href="/posts/sql-to-csv-converter/"><span class="label">下一篇（更新）→</span><div class="t">SQL to CSV Converter：为产品或运营人员打造的数据格式转换利器</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

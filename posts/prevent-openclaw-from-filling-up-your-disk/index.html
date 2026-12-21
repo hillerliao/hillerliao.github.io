@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死 · 廖智海</title><meta name="description" content="如果你已经把 OpenClaw 跑起来了，这篇文章建议你花 5 分钟看完，可以直接帮你避开服务器跑死的坑。"><link rel="canonical" href="https://zhihai.me/posts/prevent-openclaw-from-filling-up-your-disk/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死 · 廖智海"><meta property="og:description" content="如果你已经把 OpenClaw 跑起来了，这篇文章建议你花 5 分钟看完，可以直接帮你避开服务器跑死的坑。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/prevent-openclaw-from-filling-up-your-disk/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死</h1><div class="post-meta"><time datetime="2026-02-26">2026-02-26</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#不想看过程直接照做这-3-步">不想看过程？直接照做这 3 步</a></li><li><a href="#事情背景早上-7-点服务器告警">事情背景：早上 7 点，服务器告警</a></li><li><a href="#一确认磁盘真的满了">一、确认磁盘真的满了</a></li><li><a href="#二到底是谁在占磁盘">二、到底是谁在占磁盘？</a></li><li class="depth-3"><a href="#1️⃣-先看哪个目录最大">1️⃣ 先看哪个目录最大</a></li><li class="depth-3"><a href="#2️⃣-继续往-tmp-里找">2️⃣ 继续往 /tmp 里找</a></li><li class="depth-3"><a href="#3️⃣-看里面是什么">3️⃣ 看里面是什么</a></li><li><a href="#三这些日志主要在记什么">三、这些日志主要在记什么？</a></li><li><a href="#四我当时怎么处理的先止血">四、我当时怎么处理的（先止血）</a></li><li class="depth-3"><a href="#1️⃣-直接删日志">1️⃣ 直接删日志</a></li><li class="depth-3"><a href="#2️⃣-再看磁盘">2️⃣ 再看磁盘</a></li><li><a href="#五真正关键的一步防止再发生">五、真正关键的一步：防止再发生</a></li><li class="depth-3"><a href="#限制-openclaw-日志大小">限制 OpenClaw 日志大小</a></li><li><a href="#六现在的状态">六、现在的状态</a></li><li><a href="#最后一句话">最后一句话</a></li></ul></nav><div class="prose"><p>如果你已经把 OpenClaw 跑起来了，这篇文章建议你花 5 分钟看完，<strong>可以直接帮你避开服务器跑死的坑</strong>。</p>
+<hr>
+<h2 id="不想看过程直接照做这-3-步">不想看过程？直接照做这 3 步</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 1. 清理已有日志</span></span>
+<span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> rm</span><span style="color:#005CC5"> -f</span><span style="color:#032F62"> /tmp/openclaw/</span><span style="color:#005CC5">*</span><span style="color:#032F62">.log</span></span></code></pre>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 2. 设置日志上限（单文件 &gt;1GB 自动删）</span></span>
+<span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> tee</span><span style="color:#032F62"> /usr/local/bin/openclaw-log-guard.sh</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> &lt;&lt;</span><span style="color:#032F62">'EOF'</span></span>
+<span class="line"><span style="color:#032F62">#!/bin/bash</span></span>
+<span class="line"><span style="color:#032F62">find /tmp/openclaw -name "*.log" -size +1G -delete</span></span>
+<span class="line"><span style="color:#032F62">EOF</span></span>
+<span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> chmod</span><span style="color:#032F62"> +x</span><span style="color:#032F62"> /usr/local/bin/openclaw-log-guard.sh</span></span></code></pre>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 3. 每小时执行一次</span></span>
+<span class="line"><span style="color:#24292E">(</span><span style="color:#6F42C1">crontab</span><span style="color:#005CC5"> -l</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#24292E">; </span><span style="color:#005CC5">echo</span><span style="color:#032F62"> "0 * * * * /usr/local/bin/openclaw-log-guard.sh"</span><span style="color:#24292E">) </span><span style="color:#D73A49">|</span><span style="color:#6F42C1"> crontab</span><span style="color:#032F62"> -</span></span></code></pre>
+<p>做到这里就够了。
+下面是我为什么会踩到这个坑。</p>
+<hr>
+<h2 id="事情背景早上-7-点服务器告警">事情背景：早上 7 点，服务器告警</h2>
+<p>早上七点多，收到阿里云短信：</p>
+<blockquote>
+<p>磁盘使用率超过 95%</p>
+</blockquote>
+<hr>
+<h2 id="一确认磁盘真的满了">一、确认磁盘真的满了</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">df</span><span style="color:#005CC5"> -h</span></span></code></pre>
+<p>只看一行：</p>
+<ul>
+<li><code>/</code>（根分区）</li>
+<li><code>Use% &gt; 95%</code></li>
+</ul>
+<hr>
+<h2 id="二到底是谁在占磁盘">二、到底是谁在占磁盘？</h2>
+<h3 id="1️⃣-先看哪个目录最大">1️⃣ 先看哪个目录最大</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> du</span><span style="color:#005CC5"> -sh</span><span style="color:#032F62"> /</span><span style="color:#005CC5">*</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> |</span><span style="color:#6F42C1"> sort</span><span style="color:#005CC5"> -rh</span><span style="color:#D73A49"> |</span><span style="color:#6F42C1"> head</span><span style="color:#005CC5"> -10</span></span></code></pre>
+<p>结果发现：</p>
+<ul>
+<li><code>/tmp</code> 占用了 <strong>十几 GB</strong></li>
+</ul>
+<hr>
+<h3 id="2️⃣-继续往-tmp-里找">2️⃣ 继续往 <code>/tmp</code> 里找</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> du</span><span style="color:#005CC5"> -sh</span><span style="color:#032F62"> /tmp/</span><span style="color:#005CC5">*</span><span style="color:#D73A49"> 2&gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> |</span><span style="color:#6F42C1"> sort</span><span style="color:#005CC5"> -rh</span><span style="color:#D73A49"> |</span><span style="color:#6F42C1"> head</span><span style="color:#005CC5"> -10</span></span></code></pre>
+<p>当时最扎眼的一行是：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>10G   /tmp/openclaw</span></span></code></pre>
+<hr>
+<h3 id="3️⃣-看里面是什么">3️⃣ 看里面是什么</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">ls</span><span style="color:#005CC5"> -lh</span><span style="color:#032F62"> /tmp/openclaw</span></span></code></pre>
+<p>看到的是几个日志文件：</p>
+<ul>
+<li>一个接近 <strong>9GB</strong></li>
+<li>另一个 <strong>1GB+</strong></li>
+</ul>
+<p>到这里已经可以确定：</p>
+<blockquote>
+<p><strong>是 OpenClaw 日志把磁盘写满了</strong></p>
+</blockquote>
+<hr>
+<h2 id="三这些日志主要在记什么">三、这些日志主要在记什么？</h2>
+<p>查看日志里主要的错误信息：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>grep -Ei "disconnect|reconnect|unauthorized|token|1008|ws" /tmp/openclaw/openclaw-2026-02-24.log | head</span></span></code></pre>
+<p>内容主要是三类：</p>
+<ol>
+<li>
+<p><strong>Gateway / WebSocket 日志</strong>
+Web UI 连接、断开、重连都会写。</p>
+</li>
+<li>
+<p><strong>浏览器或工具调用失败日志</strong>
+比如浏览器控制没连上、工具参数不完整，<strong>失败会反复重试</strong>，每次都写一条。</p>
+</li>
+<li>
+<p><strong>插件或消息通道异常日志</strong>
+插件加载了，但目标不匹配，也会持续尝试并记录失败。</p>
+</li>
+</ol>
+<p>重点不在“有没有错误”，而在于：</p>
+<blockquote>
+<p><strong>这些日志默认没有大小上限</strong></p>
+</blockquote>
+<p>一旦进入异常循环，文件会一直涨。</p>
+<hr>
+<h2 id="四我当时怎么处理的先止血">四、我当时怎么处理的（先止血）</h2>
+<h3 id="1️⃣-直接删日志">1️⃣ 直接删日志</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> rm</span><span style="color:#005CC5"> -f</span><span style="color:#032F62"> /tmp/openclaw/</span><span style="color:#005CC5">*</span><span style="color:#032F62">.log</span></span></code></pre>
+<h3 id="2️⃣-再看磁盘">2️⃣ 再看磁盘</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">df</span><span style="color:#005CC5"> -h</span></span></code></pre>
+<p>这时根分区使用率降到了 <strong>69% 左右</strong>。</p>
+<hr>
+<h2 id="五真正关键的一步防止再发生">五、真正关键的一步：防止再发生</h2>
+<p>只清一次没意义，必须加“上限”。</p>
+<h3 id="限制-openclaw-日志大小">限制 OpenClaw 日志大小</h3>
+<h4 id="1️⃣-新建清理脚本">1️⃣ 新建清理脚本</h4>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> tee</span><span style="color:#032F62"> /usr/local/bin/openclaw-log-guard.sh</span><span style="color:#D73A49"> &gt;</span><span style="color:#032F62">/dev/null</span><span style="color:#D73A49"> &lt;&lt;</span><span style="color:#032F62">'EOF'</span></span>
+<span class="line"><span style="color:#032F62">#!/bin/bash</span></span>
+<span class="line"><span style="color:#032F62">find /tmp/openclaw -name "*.log" -size +1G -delete</span></span>
+<span class="line"><span style="color:#032F62">EOF</span></span></code></pre>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">sudo</span><span style="color:#032F62"> chmod</span><span style="color:#032F62"> +x</span><span style="color:#032F62"> /usr/local/bin/openclaw-log-guard.sh</span></span></code></pre>
+<p>作用只有一句话：</p>
+<blockquote>
+<p><strong>任何 OpenClaw 日志文件超过 1GB，就删除</strong></p>
+</blockquote>
+<hr>
+<h4 id="2️⃣-设置定时任务每小时一次">2️⃣ 设置定时任务（每小时一次）</h4>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">crontab</span><span style="color:#005CC5"> -e</span></span></code></pre>
+<p>加一行：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>0 * * * * /usr/local/bin/openclaw-log-guard.sh</span></span></code></pre>
+<ul>
+<li>不频繁</li>
+<li>不影响排障</li>
+<li>足够安全</li>
+</ul>
+<hr>
+<h2 id="六现在的状态">六、现在的状态</h2>
+<ul>
+<li>磁盘不再突然 95%+</li>
+<li>日志不会无限增长</li>
+<li>OpenClaw 正常运行</li>
+<li>不需要人工盯着</li>
+</ul>
+<hr>
+<h2 id="最后一句话">最后一句话</h2>
+<blockquote>
+<p>部署 OpenClaw 后，
+<strong>第一件要做的事是：给日志设上限。</strong></p>
+</blockquote>
+<p>这个坑我已经踩过了，
+你不需要再踩一次。</p>
+<p>如果你在部署或使用OpenClaw过程中有碰到问题，都可以进群交流，大多数坑都已经有人踩过了。</p>
+<p><img src="/images/a416b9ca688bec9e83693414c4075eb3.png" alt=""></p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=openclaw">openclaw</a><a class="tag" href="/search/?q=linux">linux</a><a class="tag" href="/search/?q=server">server</a><a class="tag" href="/search/?q=log">log</a><a class="tag" href="/search/?q=disk">disk</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/openclaw-duan-yong-ping-monitor/"><span class="label">← 上一篇（更早）</span><div class="t">段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操）</div></a><a class="next" href="/posts/openclaw-multi-agent-tutorial/"><span class="label">下一篇（更新）→</span><div class="t">OpenClaw多Agent配置实战（多BOT版）</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

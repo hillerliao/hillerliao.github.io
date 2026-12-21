@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenClaw多Agent配置实战（多BOT版） · 廖智海</title><meta name="description" content="通过多Agent架构，根据任务复杂度自动路由到不同模型，实现成本优化和专业化分工。"><link rel="canonical" href="https://zhihai.me/posts/openclaw-multi-agent-tutorial/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="OpenClaw多Agent配置实战（多BOT版） · 廖智海"><meta property="og:description" content="通过多Agent架构，根据任务复杂度自动路由到不同模型，实现成本优化和专业化分工。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/openclaw-multi-agent-tutorial/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>OpenClaw多Agent配置实战（多BOT版）</h1><div class="post-meta"><time datetime="2026-03-25">2026-03-25</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#为什么要多agent">为什么要多Agent？</a></li><li><a href="#最终效果">最终效果</a></li><li><a href="#原理图">原理图</a></li><li><a href="#环境准备">环境准备</a></li><li class="depth-3"><a href="#1-确认openclaw版本">1. 确认OpenClaw版本</a></li><li class="depth-3"><a href="#2-获取opencode-zen-api密钥">2. 获取OpenCode Zen API密钥</a></li><li class="depth-3"><a href="#3-确认飞书扩展">3. 确认飞书扩展</a></li><li class="depth-3"><a href="#4-准备飞书应用">4. 准备飞书应用</a></li><li><a href="#实战步骤">实战步骤</a></li><li class="depth-3"><a href="#step-1查看当前配置">Step 1：查看当前配置</a></li><li class="depth-3"><a href="#step-2添加opencode-zen模型提供商">Step 2：添加OpenCode Zen模型提供商</a></li><li class="depth-3"><a href="#step-3添加opencode-zen-api密钥">Step 3：添加OpenCode Zen API密钥</a></li><li class="depth-3"><a href="#step-4创建code-reviewer-agent">Step 4：创建code-reviewer Agent</a></li><li class="depth-3"><a href="#step-5定义agent人格">Step 5：定义Agent人格</a></li><li class="depth-3"><a href="#step-6配置飞书机器人">Step 6：配置飞书机器人</a></li><li class="depth-3"><a href="#step-7配置路由绑定">Step 7：配置路由绑定</a></li><li class="depth-3"><a href="#step-8重启网关使配置生效">Step 8：重启网关使配置生效</a></li><li class="depth-3"><a href="#step-9验证配置">Step 9：验证配置</a></li><li><a href="#测试效果">测试效果</a></li><li class="depth-3"><a href="#测试1日常编码走main-agentminimax模型">测试1：日常编码（走main Agent，MiniMax模型）</a></li><li class="depth-3"><a href="#测试2代码审查走code-reviewer-agentgpt-54-pro">测试2：代码审查（走code-reviewer Agent，GPT 5.4 Pro）</a></li><li><a href="#总结">总结</a></li></ul></nav><div class="prose"><blockquote>
+<p><strong>懒人方案</strong>：如果不想手动折腾配置文件，可以直接进入 <code>~/.openclaw</code> 文件夹，启用 OpenCode，把这篇文章扔给它，让 OpenCode 参照着搞定。你只需要安装OpenCode就行（让OpenClaw帮你安装）。两个工具互相帮忙！</p>
+</blockquote>
+<hr>
+<h2 id="为什么要多agent">为什么要多Agent？</h2>
+<p>最近有一些任务，OpenClaw 处理起来不是很得力，容易出错，不太爽。</p>
+<ul>
+<li>“帮我查一下这个函数怎么用” → 便宜的普通模型能够快速响应，还算不错。</li>
+<li>“帮忙破解这个接口的数据解密方法” → 一般的模型可能就搞不定了，得上更厉害的模型。而更厉害的模型，也就意味着需要更多的钱去购买。</li>
+</ul>
+<p>有什么办法能够让我在不同的时候使用不同的模型，既把事办了，也把钱省了呢？</p>
+<p>经过一番研究发现，<strong>OpenClaw的多Agent架构完美解决了这个问题</strong>：每个Agent可以绑定不同的模型，通过路由规则自动分配任务。</p>
+<hr>
+<h2 id="最终效果">最终效果</h2>
+<p>配置完成后，我的系统是这样的：</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>模型</th>
+<th>用途</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>main</td>
+<td>MiniMax M2.7</td>
+<td>日常对话、简单编码</td>
+<td>低</td>
+</tr>
+<tr>
+<td>code-reviewer</td>
+<td>GPT 5.4 Pro</td>
+<td>代码审查、安全分析</td>
+<td>高</td>
+</tr>
+</tbody>
+</table>
+<p>用户通过不同的飞书机器人发起请求，OpenClaw自动路由到对应的Agent。</p>
+<hr>
+<h2 id="原理图">原理图</h2>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>┌─────────────────────────────────────────────────────────────┐</span></span>
+<span class="line"><span>│                      用户消息                                │</span></span>
+<span class="line"><span>└─────────────────────────────────────────────────────────────┘</span></span>
+<span class="line"><span>                               │</span></span>
+<span class="line"><span>                               ▼</span></span>
+<span class="line"><span>┌─────────────────────────────────────────────────────────────┐</span></span>
+<span class="line"><span>│                    OpenClaw Gateway                          │</span></span>
+<span class="line"><span>│                  (根据Bindings路由)                           │</span></span>
+<span class="line"><span>└─────────────────────────────────────────────────────────────┘</span></span>
+<span class="line"><span>                     │                    │</span></span>
+<span class="line"><span>                     ▼                    ▼</span></span>
+<span class="line"><span>     ┌───────────────────────┐  ┌───────────────────────┐</span></span>
+<span class="line"><span>     │   飞书机器人1(default)  │  │ 飞书机器人2(code-reviewer)│</span></span>
+<span class="line"><span>     └───────────────────────┘  └───────────────────────┘</span></span>
+<span class="line"><span>                     │                    │</span></span>
+<span class="line"><span>                     ▼                    ▼</span></span>
+<span class="line"><span>     ┌───────────────────────┐  ┌───────────────────────┐</span></span>
+<span class="line"><span>     │     main Agent        │  │  code-reviewer Agent  │</span></span>
+<span class="line"><span>     │   模型: MiniMax       │  │   模型: GPT 5.4 Pro   │</span></span>
+<span class="line"><span>     │   成本: 低            │  │   成本: 高            │</span></span>
+<span class="line"><span>     └───────────────────────┘  └───────────────────────┘</span></span></code></pre>
+<hr>
+<h2 id="环境准备">环境准备</h2>
+<h3 id="1-确认openclaw版本">1. 确认OpenClaw版本</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#005CC5"> --version</span></span></code></pre>
+<p>确保版本 &gt;= 2026.3.x</p>
+<h3 id="2-获取opencode-zen-api密钥">2. 获取OpenCode Zen API密钥</h3>
+<p>访问 <a href="https://opencode.ai/auth">https://opencode.ai/auth</a>，注册并获取API密钥。</p>
+<blockquote>
+<p>GPT 5.4系列模型通过OpenCode Zen提供。</p>
+</blockquote>
+<h3 id="3-确认飞书扩展">3. 确认飞书扩展</h3>
+<p>本文使用OpenClaw内置的飞书扩展 <strong><code>feishu</code></strong>（路径：<code>openclaw/extensions/feishu</code>），安装方便。</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 查看已启用的插件</span></span>
+<span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> plugins</span><span style="color:#032F62"> list</span></span></code></pre>
+<p>期望输出中应包含：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>feishu: enabled</span></span></code></pre>
+<h3 id="4-准备飞书应用">4. 准备飞书应用</h3>
+<p>需要两个飞书应用：</p>
+<ul>
+<li><strong>应用1</strong>：已有的飞书机器人（用于main Agent）</li>
+<li><strong>应用2</strong>：新建的代码审查机器人（用于code-reviewer Agent）</li>
+</ul>
+<p>在 <a href="https://open.feishu.cn/">飞书开放平台</a> 创建新应用，获取 <code>App ID</code> 和 <code>App Secret</code>。</p>
+<blockquote>
+<p>飞书应用需要开启以下权限：<code>im:message</code>、<code>im:message:send_as_bot</code> 等。最好是把能开的权限都开上。</p>
+</blockquote>
+<hr>
+<h2 id="实战步骤">实战步骤</h2>
+<h3 id="step-1查看当前配置">Step 1：查看当前配置</h3>
+<p>先了解一下现有的配置结构：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 查看当前Agent列表</span></span>
+<span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> agents</span><span style="color:#032F62"> list</span></span></code></pre>
+<p>输出：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Agents:</span></span>
+<span class="line"><span>- main (default)</span></span>
+<span class="line"><span>  Model: minimax/MiniMax-M2.7</span></span>
+<span class="line"><span>  Routing: default</span></span></code></pre>
+<p>查看配置文件：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6A737D"># 配置文件位置</span></span>
+<span class="line"><span style="color:#6F42C1">cat</span><span style="color:#032F62"> ~/.openclaw/openclaw.json</span></span></code></pre>
+<p>当前只有 <code>main</code> 一个Agent，使用MiniMax模型。</p>
+<hr>
+<h3 id="step-2添加opencode-zen模型提供商">Step 2：添加OpenCode Zen模型提供商</h3>
+<blockquote>
+<p>这一步可以通过<code>openclaw configure</code>命令完成，模型配置步骤有OpenCode选项，更不容易出错。</p>
+</blockquote>
+<p>编辑 <code>~/.openclaw/openclaw.json</code>，在 <code>models.providers</code> 中添加GPT 5.4系列模型：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span></span>
+<span class="line"><span style="color:#005CC5">  "models"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">    "providers"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">      "minimax"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">        "baseUrl"</span><span style="color:#24292E">: </span><span style="color:#032F62">"https://api.minimaxi.com/anthropic"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "api"</span><span style="color:#24292E">: </span><span style="color:#032F62">"anthropic-messages"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "models"</span><span style="color:#24292E">: [</span></span>
+<span class="line"><span style="color:#24292E">          {</span></span>
+<span class="line"><span style="color:#005CC5">            "id"</span><span style="color:#24292E">: </span><span style="color:#032F62">"MiniMax-M2.7"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "name"</span><span style="color:#24292E">: </span><span style="color:#032F62">"MiniMax M2.7"</span></span>
+<span class="line"><span style="color:#24292E">          }</span></span>
+<span class="line"><span style="color:#24292E">        ]</span></span>
+<span class="line"><span style="color:#24292E">      },</span></span>
+<span class="line"><span style="color:#005CC5">      "opencode-zen"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">        "baseUrl"</span><span style="color:#24292E">: </span><span style="color:#032F62">"https://opencode.ai/zen/v1"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "api"</span><span style="color:#24292E">: </span><span style="color:#032F62">"openai-completions"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "authHeader"</span><span style="color:#24292E">: </span><span style="color:#005CC5">true</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "models"</span><span style="color:#24292E">: [</span></span>
+<span class="line"><span style="color:#24292E">          {</span></span>
+<span class="line"><span style="color:#005CC5">            "id"</span><span style="color:#24292E">: </span><span style="color:#032F62">"gpt-5.4"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "name"</span><span style="color:#24292E">: </span><span style="color:#032F62">"GPT 5.4"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "reasoning"</span><span style="color:#24292E">: </span><span style="color:#005CC5">true</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "input"</span><span style="color:#24292E">: [</span><span style="color:#032F62">"text"</span><span style="color:#24292E">],</span></span>
+<span class="line"><span style="color:#005CC5">            "contextWindow"</span><span style="color:#24292E">: </span><span style="color:#005CC5">200000</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "maxTokens"</span><span style="color:#24292E">: </span><span style="color:#005CC5">8192</span></span>
+<span class="line"><span style="color:#24292E">          },</span></span>
+<span class="line"><span style="color:#24292E">          {</span></span>
+<span class="line"><span style="color:#005CC5">            "id"</span><span style="color:#24292E">: </span><span style="color:#032F62">"gpt-5.4-pro"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "name"</span><span style="color:#24292E">: </span><span style="color:#032F62">"GPT 5.4 Pro"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "reasoning"</span><span style="color:#24292E">: </span><span style="color:#005CC5">true</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "input"</span><span style="color:#24292E">: [</span><span style="color:#032F62">"text"</span><span style="color:#24292E">],</span></span>
+<span class="line"><span style="color:#005CC5">            "contextWindow"</span><span style="color:#24292E">: </span><span style="color:#005CC5">200000</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">            "maxTokens"</span><span style="color:#24292E">: </span><span style="color:#005CC5">8192</span></span>
+<span class="line"><span style="color:#24292E">          }</span></span>
+<span class="line"><span style="color:#24292E">        ]</span></span>
+<span class="line"><span style="color:#24292E">      }</span></span>
+<span class="line"><span style="color:#24292E">    }</span></span>
+<span class="line"><span style="color:#24292E">  }</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<p>在 <code>agents.defaults.models</code> 中添加模型别名：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span></span>
+<span class="line"><span style="color:#005CC5">  "agents"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">    "defaults"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">      "models"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">        "minimax/MiniMax-M2.7"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">          "alias"</span><span style="color:#24292E">: </span><span style="color:#032F62">"MiniMax"</span></span>
+<span class="line"><span style="color:#24292E">        },</span></span>
+<span class="line"><span style="color:#005CC5">        "opencode-zen/gpt-5.4-pro"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">          "alias"</span><span style="color:#24292E">: </span><span style="color:#032F62">"GPT 5.4 Pro (Code Review)"</span></span>
+<span class="line"><span style="color:#24292E">        }</span></span>
+<span class="line"><span style="color:#24292E">      }</span></span>
+<span class="line"><span style="color:#24292E">    }</span></span>
+<span class="line"><span style="color:#24292E">  }</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<hr>
+<h3 id="step-3添加opencode-zen-api密钥">Step 3：添加OpenCode Zen API密钥</h3>
+<p>编辑 <code>~/.openclaw/agents/main/agent/auth-profiles.json</code>：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span></span>
+<span class="line"><span style="color:#005CC5">  "version"</span><span style="color:#24292E">: </span><span style="color:#005CC5">1</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">  "profiles"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">    "minimax:cn"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">      "type"</span><span style="color:#24292E">: </span><span style="color:#032F62">"api_key"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "provider"</span><span style="color:#24292E">: </span><span style="color:#032F62">"minimax"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "key"</span><span style="color:#24292E">: </span><span style="color:#032F62">"your-minimax-api-key"</span></span>
+<span class="line"><span style="color:#24292E">    },</span></span>
+<span class="line"><span style="color:#005CC5">    "opencode-zen:default"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">      "type"</span><span style="color:#24292E">: </span><span style="color:#032F62">"api_key"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "provider"</span><span style="color:#24292E">: </span><span style="color:#032F62">"opencode-zen"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "key"</span><span style="color:#24292E">: </span><span style="color:#032F62">"your-opencode-zen-api-key"</span></span>
+<span class="line"><span style="color:#24292E">    }</span></span>
+<span class="line"><span style="color:#24292E">  }</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<hr>
+<h3 id="step-4创建code-reviewer-agent">Step 4：创建code-reviewer Agent</h3>
+<p>使用CLI命令一键创建：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> agents</span><span style="color:#032F62"> add</span><span style="color:#032F62"> code-reviewer</span><span style="color:#005CC5"> \</span></span>
+<span class="line"><span style="color:#005CC5">  --workspace</span><span style="color:#032F62"> ~/.openclaw/workspace-code-reviewer</span><span style="color:#005CC5"> \</span></span>
+<span class="line"><span style="color:#005CC5">  --model</span><span style="color:#032F62"> opencode-zen/gpt-5.4-pro</span><span style="color:#005CC5"> \</span></span>
+<span class="line"><span style="color:#005CC5">  --non-interactive</span></span></code></pre>
+<p>这条命令会自动创建：</p>
+<ul>
+<li>独立的工作空间目录：<code>~/.openclaw/workspace-code-reviewer</code></li>
+<li>独立的Agent配置目录：<code>~/.openclaw/agents/code-reviewer/agent</code></li>
+<li>独立的会话存储：<code>~/.openclaw/agents/code-reviewer/sessions/</code></li>
+</ul>
+<hr>
+<h3 id="step-5定义agent人格">Step 5：定义Agent人格</h3>
+<p>每个Agent都可以有独立的人格配置。</p>
+<p><strong>AGENTS.md</strong> (<code>~/.openclaw/workspace-code-reviewer/AGENTS.md</code>)：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#005CC5;font-weight:bold"># Code Review Agent</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">你是一个专门的代码审查助手，使用GPT 5.4 Pro进行深度代码分析。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;font-weight:bold">## 职责</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 代码质量审查</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 潜在Bug识别</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 性能优化建议</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 安全性检查</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 最佳实践建议</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;font-weight:bold">## 审查标准</span></span>
+<span class="line"><span style="color:#E36209">1.</span><span style="color:#24292E"> 代码可读性</span></span>
+<span class="line"><span style="color:#E36209">2.</span><span style="color:#24292E"> 错误处理</span></span>
+<span class="line"><span style="color:#E36209">3.</span><span style="color:#24292E"> 性能考虑</span></span>
+<span class="line"><span style="color:#E36209">4.</span><span style="color:#24292E"> 安全性</span></span>
+<span class="line"><span style="color:#E36209">5.</span><span style="color:#24292E"> 测试覆盖</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;font-weight:bold">## 输出格式</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 总体评分（A-F）</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 问题列表（文件:行号）</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 严重程度（高/中/低）</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 建议修复方案</span></span></code></pre>
+<p><strong>SOUL.md</strong> (<code>~/.openclaw/workspace-code-reviewer/SOUL.md</code>)：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="markdown"><code><span class="line"><span style="color:#005CC5;font-weight:bold"># Code Review Agent Soul</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E">你是一个经验丰富、耐心细致的代码审查专家。</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;font-weight:bold">## 性格</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 严谨但友好</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 注重细节</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 建设性而非批评性</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;font-weight:bold">## 语气</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 专业但亲切</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 清晰简洁</span></span>
+<span class="line"><span style="color:#E36209">-</span><span style="color:#24292E"> 避免技术术语滥用</span></span></code></pre>
+<hr>
+<h3 id="step-6配置飞书机器人">Step 6：配置飞书机器人</h3>
+<p>在 <code>openclaw.json</code> 的 <code>channels</code> 部分配置飞书多账户：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span></span>
+<span class="line"><span style="color:#005CC5">  "channels"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">    "feishu"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">      "enabled"</span><span style="color:#24292E">: </span><span style="color:#005CC5">true</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "accounts"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">        "default"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">          "appId"</span><span style="color:#24292E">: </span><span style="color:#032F62">"cli_已有应用ID"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">          "appSecret"</span><span style="color:#24292E">: </span><span style="color:#032F62">"已有应用Secret"</span></span>
+<span class="line"><span style="color:#24292E">        },</span></span>
+<span class="line"><span style="color:#005CC5">        "code-review"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">          "appId"</span><span style="color:#24292E">: </span><span style="color:#032F62">"cli_新应用ID"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">          "appSecret"</span><span style="color:#24292E">: </span><span style="color:#032F62">"新应用Secret"</span></span>
+<span class="line"><span style="color:#24292E">        }</span></span>
+<span class="line"><span style="color:#24292E">      },</span></span>
+<span class="line"><span style="color:#005CC5">      "connectionMode"</span><span style="color:#24292E">: </span><span style="color:#032F62">"websocket"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "domain"</span><span style="color:#24292E">: </span><span style="color:#032F62">"feishu"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "groupPolicy"</span><span style="color:#24292E">: </span><span style="color:#032F62">"open"</span></span>
+<span class="line"><span style="color:#24292E">    }</span></span>
+<span class="line"><span style="color:#24292E">  }</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<blockquote>
+<p><strong>说明</strong>：<code>accounts</code> 是多账户配置的关键字段，每个账户对应一个飞书应用。<code>default</code> 账户用于main Agent，<code>code-review</code> 账户用于code-reviewer Agent。</p>
+</blockquote>
+<hr>
+<h3 id="step-7配置路由绑定">Step 7：配置路由绑定</h3>
+<p>在 <code>openclaw.json</code> 中添加Bindings：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="json"><code><span class="line"><span style="color:#24292E">{</span></span>
+<span class="line"><span style="color:#005CC5">  "bindings"</span><span style="color:#24292E">: [</span></span>
+<span class="line"><span style="color:#24292E">    {</span></span>
+<span class="line"><span style="color:#005CC5">      "agentId"</span><span style="color:#24292E">: </span><span style="color:#032F62">"code-reviewer"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">      "match"</span><span style="color:#24292E">: {</span></span>
+<span class="line"><span style="color:#005CC5">        "channel"</span><span style="color:#24292E">: </span><span style="color:#032F62">"feishu"</span><span style="color:#24292E">,</span></span>
+<span class="line"><span style="color:#005CC5">        "accountId"</span><span style="color:#24292E">: </span><span style="color:#032F62">"code-review"</span></span>
+<span class="line"><span style="color:#24292E">      }</span></span>
+<span class="line"><span style="color:#24292E">    }</span></span>
+<span class="line"><span style="color:#24292E">  ]</span></span>
+<span class="line"><span style="color:#24292E">}</span></span></code></pre>
+<p><strong>路由规则解读</strong>：</p>
+<ul>
+<li>当消息来自 <code>feishu</code> 渠道</li>
+<li>且账户为 <code>code-review</code>（即新创建的飞书机器人）</li>
+<li>则路由到 <code>code-reviewer</code> Agent</li>
+</ul>
+<hr>
+<h3 id="step-8重启网关使配置生效">Step 8：重启网关使配置生效</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> gateway</span><span style="color:#032F62"> restart</span></span></code></pre>
+<hr>
+<h3 id="step-9验证配置">Step 9：验证配置</h3>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> agents</span><span style="color:#032F62"> list</span><span style="color:#005CC5"> --bindings</span></span></code></pre>
+<p>期望输出：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Agents:</span></span>
+<span class="line"><span>- main (default)</span></span>
+<span class="line"><span>  Model: minimax/MiniMax-M2.7</span></span>
+<span class="line"><span>  Routing: default</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>- code-reviewer</span></span>
+<span class="line"><span>  Model: opencode-zen/gpt-5.4-pro</span></span>
+<span class="line"><span>  Routing rules:</span></span>
+<span class="line"><span>    - feishu accountId=code-review</span></span></code></pre>
+<p>检查频道状态：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#6F42C1">openclaw</span><span style="color:#032F62"> channels</span><span style="color:#032F62"> status</span></span></code></pre>
+<p>期望看到两个飞书账户都在运行：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>- Feishu default: enabled, configured, running</span></span>
+<span class="line"><span>- Feishu code-review: enabled, configured, running</span></span></code></pre>
+<hr>
+<h2 id="测试效果">测试效果</h2>
+<h3 id="测试1日常编码走main-agentminimax模型">测试1：日常编码（走main Agent，MiniMax模型）</h3>
+<p>通过第一个飞书机器人发送：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>帮我写一个Python函数，计算斐波那契数列</span></span></code></pre>
+<p>MiniMax快速响应，成本低。</p>
+<h3 id="测试2代码审查走code-reviewer-agentgpt-54-pro">测试2：代码审查（走code-reviewer Agent，GPT 5.4 Pro）</h3>
+<p>（简单例子示意，非大模型真实输出）</p>
+<p>通过第二个飞书机器人发送：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:#D73A49">def</span><span style="color:#6F42C1"> process_user_input</span><span style="color:#24292E">(user_input):</span></span>
+<span class="line"><span style="color:#24292E">    query </span><span style="color:#D73A49">=</span><span style="color:#032F62"> "SELECT * FROM users WHERE id = "</span><span style="color:#D73A49"> +</span><span style="color:#24292E"> user_input</span></span>
+<span class="line"><span style="color:#24292E">    result </span><span style="color:#D73A49">=</span><span style="color:#24292E"> db.execute(query)</span></span>
+<span class="line"><span style="color:#D73A49">    return</span><span style="color:#24292E"> result</span></span></code></pre>
+<p>GPT 5.4 Pro 深度分析，输出：</p>
+<pre class="astro-code github-light" style="background-color:#fff;color:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>🚨 严重问题：SQL注入漏洞</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>文件位置: 代码片段:2</span></span>
+<span class="line"><span>问题: 用户输入直接拼接SQL查询</span></span>
+<span class="line"><span>严重程度: 高</span></span>
+<span class="line"><span>建议修复: 使用参数化查询</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>修复代码:</span></span>
+<span class="line"><span>```python</span></span>
+<span class="line"><span>def process_user_input(user_input):</span></span>
+<span class="line"><span>    query = "SELECT * FROM users WHERE id = %s"</span></span>
+<span class="line"><span>    result = db.execute(query, (user_input,))</span></span>
+<span class="line"><span>    return result</span></span></code></pre>
+<hr>
+<h2 id="总结">总结</h2>
+<p>多Agent架构的核心价值：</p>
+<ol>
+<li><strong>成本优化</strong>：简单任务用便宜模型，复杂任务用强模型</li>
+<li><strong>专业化</strong>：每个Agent可以定制专属的人格和规则</li>
+</ol>
+<p><strong>好钢用在刀刃上</strong>，让每个模型做最擅长的事。</p>
+</div><div class="post-tags"><a class="tag" href="/search/?q=OpenClaw">OpenClaw</a><a class="tag" href="/search/?q=AI">AI</a><a class="tag" href="/search/?q=%E5%A4%9AAgent">多Agent</a><a class="tag" href="/search/?q=%E9%A3%9E%E4%B9%A6">飞书</a><a class="tag" href="/search/?q=%E9%85%8D%E7%BD%AE%E6%95%99%E7%A8%8B">配置教程</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/prevent-openclaw-from-filling-up-your-disk/"><span class="label">← 上一篇（更早）</span><div class="t">我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死</div></a><a class="next" href="/posts/termux-hermes-agent-install-guide/"><span class="label">下一篇（更新）→</span><div class="t">不仅龙虾，旧手机也能跑 Hermes Agent（安装实录）</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

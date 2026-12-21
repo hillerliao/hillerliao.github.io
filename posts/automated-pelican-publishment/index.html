@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>尝试让 Pelican 博客的部分发布步骤自动化 · 廖智海</title><meta name="description" content="尝试让 pelican 发布博客自动化，为此折腾了一天，几点收货。"><link rel="canonical" href="https://zhihai.me/posts/automated-pelican-publishment/"><link rel="icon" href="/images/avatar.jpg" type="image/jpeg"><link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml"><meta property="og:title" content="尝试让 Pelican 博客的部分发布步骤自动化 · 廖智海"><meta property="og:description" content="尝试让 pelican 发布博客自动化，为此折腾了一天，几点收货。"><meta property="og:type" content="website"><meta property="og:url" content="https://zhihai.me/posts/automated-pelican-publishment/"><link rel="stylesheet" href="/_astro/Base.DK4dMlW4.css"></head><body><main class="wrap"><nav class="site"><a class="brand" href="/">廖智海</a><div class="links"><a href="/columns/ai/">AI 进家门</a><a href="/columns/family/">家庭账房</a><a href="/columns/dad/">奶爸实验室</a><a href="/archive/">旧档案</a><a href="/search/">搜索</a><a href="/about/">关于</a></div></nav><article class="post" data-pagefind-body><header class="post-head"><div class="kicker" style="color:var(--red)"><a href="/columns/ai/">AI 进家门</a></div><h1>尝试让 Pelican 博客的部分发布步骤自动化</h1><div class="post-meta"><time datetime="2023-06-22">2023-06-22</time><span>AI 进家门</span></div></header><nav class="toc" aria-label="目录"><b>目录</b><ul><li><a href="#操作繁琐-修改动力不足">操作繁琐 修改动力不足</a></li><li><a href="#走了一些弯路">走了一些弯路</a></li><li><a href="#意外的收获">意外的收获</a></li><li><a href="#参考资料">参考资料</a></li></ul></nav><div class="prose"><p>个人独立博客上最新一篇文章出现烂图，严重影响站点形象，而且持续了好长一段时间没有修复。图床用的是腾讯的某个服务，后来不让我的站点引用了。我早就忘了具体通过哪个图床工具上传的。</p>
+<h2 id="操作繁琐-修改动力不足">操作繁琐 修改动力不足</h2>
+<p>为什么迟迟不修复？</p>
+<p>我的个人博客用 Pelican 生成，静态文件托管在 Github Pages，操作过程大致为：</p>
+<ul>
+<li>本地添加 Markdown 文件；</li>
+<li>手动运行命令生成 HTML 静态文件；</li>
+<li>运行命令将静态文件推送到 Github 仓库的 gh-page 分支。</li>
+</ul>
+<p>这一顿操作太麻烦，导致我对更新博客有所抵触。</p>
+<p>今天端午节，决定花点时间让上述步骤半自动化。没想到折腾了一天才搞定。</p>
+<p>为了让这一天变得更有价值一点，稍作记录，顺便执行 push 触发一下自动更新的过程。</p>
+<h2 id="走了一些弯路">走了一些弯路</h2>
+<p>耗时太多主要是由于走了一些弯路，碰到好几个障碍：</p>
+<ul>
+<li>
+<p>将 Github 仓库拉到本地，项目内的主题文件夹内容为空。经分析，问题出在引用其他仓库作为子模块。为让子模块文件夹内容出现，花了很大力气才搞定。直到现在，对Git子模块的理解还是云里雾里。</p>
+</li>
+<li>
+<p>运行 Github Workflow 报错，说是主题文件没找到。尝试修改别人的 Github Workflow Action ，加入安装主题的命令，然后尝试在 workflow里使用。但发现需要发布到 Marketplace 才行。 思路不对，我的做法是硬编码了，fork 之后的修改不合理。明明知道不合理的做法还是花了大力气尝试。进行一项尝试前尽量多花点时间评估方案的合理性。</p>
+</li>
+<li>
+<p>对 Pelican 配置文件不够熟悉，折腾了大半天才知道配置项 theme 的值可以是整个路径，之前以为必须是路径的最后一节，导致使用时以为也必须通过pelican-themes 命令安装主题才能添加主题文件。 技术选型需要尽可能先对官方文档读一遍，并找一些别人的操作案例多看，然后再自己动手。</p>
+</li>
+<li>
+<p>找 <a href="https://github.com/rehanhaider/pelican-to-github-pages/tree/main">Workflow 模板</a>时一开始找的是 Stars 数更少的一个，里面用到的一个关键 Action <a href="https://github.com/rehanhaider/pelican-to-github-pages/blob/main/entrypoint.sh">源代码</a>读起来不太好理解，后来找了另外一个模板，所引用的 <a href="https://github.com/marketplace/actions/github-pages-pelican-build-action">Action</a> 实现思路和我自己理解的更接近，借助 Codium 进行<a href="https://github.com/nelsonjchen/gh-pages-pelican-action/blob/master/entrypoint.sh">源代码</a>解读，基本理解了过程。它将生成的 output 作为仓库推送到 gh-page 分支。 当然前者对我还是有价值的， 因为它指定了 submodule相关的操作。</p>
+</li>
+</ul>
+<h2 id="意外的收获">意外的收获</h2>
+<p>折腾过程中也算是有几点意外收获：</p>
+<ul>
+<li>
+<p>Git 仓库内子模块又是一个仓库的时候，该怎么做才能在 Clone 时子模块的内容也能同时克隆下来。<code>--recursive</code> 参数能解决这个问题。</p>
+</li>
+<li>
+<p>Github Workflow 的配置文件里<code>run</code>可以直接运行指定的脚本文件。其实别人的 Action 最核心的就是一个shell脚本文件。以后如果想在 workflow 里运行自有脚本，可以尝试该功能。</p>
+</li>
+<li>
+<p>实际感受了 <a href="https://www.codium.ai/">Codium</a> 这个工具在辅助阅读代码时的便利。</p>
+</li>
+<li>
+<p>基于 pelican 生成的静态博客如何更新到 github Pages？还有一个方法是借助 git hook。在执行 push 前触发运行指定脚本。<a href="https://nekrasovp.github.io/pelican-github-script-automation.html">参考案例</a></p>
+</li>
+</ul>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li>通过 <a href="https://gist.github.com/JosefJezek/6053301">How to use Pelican on GitHub Pages Gittip</a>  发现 <code>theme</code> 配置项可以填入整个路径。</li>
+<li><a href="https://nekrasovp.github.io/pelican-github-script-automation.html">Move blog to github and automate deploying with git hooks - Data driven</a></li>
+</ul>
+</div><div class="post-tags"><a class="tag" href="/search/?q=pelican">pelican</a></div><nav class="prev-next" aria-label="上一篇下一篇"><a href="/posts/e843/"><span class="label">← 上一篇（更早）</span><div class="t">E843，高效利用微信学英语、看新闻的小工具</div></a><a class="next" href="/posts/abandon-flomo-with-a-script/"><span class="label">下一篇（更新）→</span><div class="t">一个简单脚本，让我抛弃笔记软件flomo</div></a></nav></article><footer class="site"><span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span><div class="links"><a href="/rss.xml">RSS</a><a href="/archive/">旧档案</a><a href="/about/">关于</a><a href="https://github.com/hillerliao">GitHub</a></div></footer></main></body></html>

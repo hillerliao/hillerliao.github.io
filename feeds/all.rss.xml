@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>RSS · 廖智海</title>
+<link rel="canonical" href="https://zhihai.me/rss.xml">
+<meta http-equiv="refresh" content="0; url=/rss.xml">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<p>这一页搬家了，正在跳转到 <a href="/rss.xml">https://zhihai.me/rss.xml</a>。</p>
+<script>location.replace("/rss.xml");</script>
+</body>
+</html>
