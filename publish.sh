@@ -23,6 +23,7 @@ for f in dist/index.html dist/CNAME dist/.nojekyll dist/rss.xml; do
   fi
 done
 grep -qx 'zhihai.me' dist/CNAME || { echo "❌ dist/CNAME 内容不是 zhihai.me，停止发布。" >&2; exit 1; }
+./scripts/check_public_copy.sh dist
 
 BRANCH="$(git branch --show-current)"
 echo "==> Commit & push source branch: $BRANCH"
