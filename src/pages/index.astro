@@ -43,7 +43,7 @@ const archiveEras = [
   </section>
 
   <h2 class="section-title">三条线</h2>
-  <p class="lead">不按技术分类，按生活分类。进来的人先认人，再找文章。</p>
+  <p class="lead">AI、钱、孩子，是我现在日子里的三件大事。</p>
   <section class="grid">
     {
       (Object.keys(COLUMNS) as ColumnKey[]).map((key) => (
@@ -69,7 +69,6 @@ const archiveEras = [
   </section>
 
   <h2 class="section-title">最新文章</h2>
-  <p class="lead">按时间排，不堆满首页。旧文在下面有自己的位置。</p>
   <section class="post-list">
     {
       latest.map((p) => (
@@ -88,7 +87,7 @@ const archiveEras = [
   </section>
 
   <h2 class="section-title">旧档案</h2>
-  <p class="lead">{posts.length} 篇文章不删。它们是时间线：从塞班手机，一路写到 AI Agent。</p>
+  <p class="lead">从塞班手机到 AI Agent，十几年的记录都在这里。</p>
   <section class="archive-grid">
     {
       archiveEras.map((era) => (
