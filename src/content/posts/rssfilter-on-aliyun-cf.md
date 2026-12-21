@@ -1,7 +1,7 @@
 ---
 title: "阿里云函数版 RSS 过滤器上线"
 date: 2022-09-18
-description: "为方便薅阿里云函数计算的羊毛，将 RSSHub Python 项目里的 RSS 过滤器功能独立出来，做成阿里云函数计算的版本。 项目地址： https://github.com/hillerliao/RssFilter 部署方法记录如下： "
+description: "为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"
 tags: ["产品体验"]
 column: ai
 legacySlug: "rssfilter-on-aliyun-cf"

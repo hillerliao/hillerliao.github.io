@@ -1,7 +1,7 @@
 ---
 title: "用 龙虾🦞 监控 OpenRouter 免费模型上新"
 date: 2026-04-24
-description: "1. 痛点：不想天天刷页面薅羊毛 时不时会看到新闻说，又有哪个新模型在 OpenRouter 上提供限时免费体验。前几天打开 OpenRouter，发现某款国产大模型可以免费用。作为一个经常薅免费模型羊毛的人，我的第一反应是——这上新多久了"
+description: "1. 痛点：不想天天刷页面薅羊毛 时不时会看到新闻说，又有哪个新模型在 OpenRouter 上提供限时免费体验。前几天打开 OpenRouter，发现某款国产大模型可以免费用。"
 tags: ["AI", "OpenRouter", "自动化", "教程"]
 column: ai
 legacySlug: "openrouter-free-model-monitor-lobster"

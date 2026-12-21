@@ -1,7 +1,7 @@
 ---
 title: "如何将网站的内容发送到微信群"
 date: 2018-10-15
-description: "过程简述 雪球等 rsshub_rss / Huginn_rss inoreader_rss聚合 web_wechat_api 微信 过程分述 目前的推送过程是： 通过开源的 Rsshub / Huginn 作为数据抓取工具，生成 rss "
+description: "过程简述 雪球等 rsshub_rss / Huginn_rss inoreader_rss聚合 web_wechat_api 微信 过程分述 目前的推送过程是： 通过开源的 Rsshub / Huginn 作为数据抓取工具，生成 rss…"
 tags: ["编程"]
 column: ai
 legacySlug: "wbmnod"

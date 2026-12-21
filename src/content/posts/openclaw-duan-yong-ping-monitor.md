@@ -1,7 +1,7 @@
 ---
 title: "段永平发言太杂？我用 OpenClaw 自动筛选有价值观点（附实操）"
 date: 2026-02-25
-description: "过完年，相信你已经多多少少听说过 OpenClaw 这个词。 简单一句话概括： 它是一个 能理解你意图、替你干活的 AI Agent ，有点像 Siri + DeepSeek + 自动化工具 的结合体。 很多人拿到 OpenClaw 后，第"
+description: "过完年，相信你已经多多少少听说过 OpenClaw 这个词。 简单一句话概括： 它是一个 能理解你意图、替你干活的 AI Agent ，有点像 Siri + DeepSeek + 自动化工具 的结合体。"
 tags: ["openclaw", "段永平", "ai", "自动化", "投资"]
 column: ai
 legacySlug: "openclaw-duan-yong-ping-monitor"

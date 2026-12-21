@@ -1,7 +1,7 @@
 ---
 title: "Vercel 环境无法正常请求带中文字符URL的问题排查"
 date: 2022-08-11
-description: "问题描述 利用 RSSHub python 项目抓取爱思想网站搜索结果列表生成 RSS 时，在 Vercel 环境下，关键词为英文时一切正常，关键词为中文时无法获取到结果。 问题分析 根据第一版程序，请求 https://pyrsshub."
+description: "用 RSSHub 抓取爱思想网站搜索结果生成 RSS 时，关键词为中文就会出问题，本文记录排查过程。"
 tags: ["运维"]
 legacySlug: "fix-chinese-characters-included-url-bug-in-vercel"
 ---

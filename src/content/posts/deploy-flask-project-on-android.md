@@ -1,7 +1,7 @@
 ---
 title: "部署Flask项目到手机上 并供外网访问"
 date: 2021-11-29
-description: "_为什么写这篇文章？本需求的实现将之前折腾的几个服务综合起来，链条比较长，记录之，备忘。_ 需求缘起 有一个抓取微信公众号文章生成 RSS 地址的 Flask 项目RSSHub python，本地运行没什么问题，一旦部署到服务器上，秒秒钟被"
+description: "为什么写这篇文章？把之前折腾的几个服务综合起来，链条比较长，记录之，备忘。"
 tags: ["教程"]
 legacySlug: "deploy-flask-project-on-android"
 ---

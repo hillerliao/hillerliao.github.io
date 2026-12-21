@@ -1,7 +1,7 @@
 ---
 title: "每周五天英语学习法"
 date: 2022-10-30
-description: "最近在油管看到一个介绍英语学习方法的视频「 The Best Way To Learn English (In my humble opinion.) 」，播放量达到140多万次，讲得挺好，本文将其精华内容作个整理。 作者是来自加拿大的英语"
+description: "最近在油管看到一个介绍英语学习方法的视频「 The Best Way To Learn English (In my humble opinion.) 」，播放量达到140多万次，讲得挺好，本文将其精华内容作个整理。"
 tags: ["英语"]
 column: dad
 legacySlug: "mei-zhou-wu-tian-ying-yu-xue-xi-fa"

@@ -1,7 +1,7 @@
 ---
 title: "我替你踩坑了：部署 OpenClaw 后，记得先做这一步，防止服务器被跑死"
 date: 2026-02-26
-description: "如果你已经把 OpenClaw 跑起来了，这篇文章建议你花 5 分钟看完， 可以直接帮你避开服务器跑死的坑 。 不想看过程？直接照做这 3 步 bash 1. 清理已有日志 sudo rm f /tmp/openclaw/ .log bas"
+description: "如果你已经把 OpenClaw 跑起来了，这篇文章建议你花 5 分钟看完，可以直接帮你避开服务器跑死的坑。"
 tags: ["openclaw", "linux", "server", "log", "disk"]
 column: ai
 legacySlug: "prevent-openclaw-from-filling-up-your-disk"

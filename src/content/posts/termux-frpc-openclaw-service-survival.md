@@ -1,7 +1,7 @@
 ---
 title: "Termux 环境下 frpc 和 OpenClaw 服务保活方案"
 date: 2022-05-10
-description: "背景与痛点 问题场景 在 Android 设备上运行 frpc（内网穿透客户端）和 OpenClaw 时，面临以下挑战： 1. 手机重启后服务不自动启动 Android 系统不会自动运行 Termux 中的后台服务 2. 进程崩溃后不会重启"
+description: "背景与痛点 问题场景 在 Android 设备上运行 frpc（内网穿透客户端）和 OpenClaw 时，面临以下挑战： 1. 手机重启后服务不自动启动 Android 系统不会自动运行 Termux 中的后台服务 2. 进程崩溃后不会重启…"
 tags: ["Termux", "frpc", "OpenClaw", "服务保活", "定时任务", "开机自启", "会话管理", "tmux", "cron", "termux:boot"]
 column: ai
 legacySlug: "termux-frpc-openclaw-service-survival"

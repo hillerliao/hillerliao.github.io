@@ -16,7 +16,7 @@ export const COLUMNS: Record<ColumnKey, { name: string; path: string; color: str
     path: '/columns/family/',
     color: 'var(--green)',
     blurb: '理财、记账、资产配置的真实复盘。写自己家的账和教训。',
-    intro: '一个家庭的钱怎么管：账户、盈亏、资产配置和那些交过学费的教训。教程在别处，这里只写自己家的账。',
+    intro: '一个家庭的钱怎么管：账户、盈亏、资产配置和那些交过学费的教训。这里只写自己家的账和交过的学费。',
   },
   dad: {
     name: '奶爸实验室',
