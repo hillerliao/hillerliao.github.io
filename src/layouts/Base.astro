@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+import { COLUMNS } from '../lib/posts';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = '把 AI 用进真实生活——管钱、带娃、过日子。' } = Astro.props;
+const pageTitle = title === '廖智海' ? '廖智海 · 折腾 AI 的奶爸' : `${title} · 廖智海`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/images/avatar.jpg" type="image/jpeg" />
+    <link rel="alternate" type="application/rss+xml" title="廖智海 · 折腾 AI 的奶爸" href="/rss.xml" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <main class="wrap">
+      <nav class="site">
+        <a class="brand" href="/">廖智海</a>
+        <div class="links">
+          <a href={COLUMNS.ai.path}>{COLUMNS.ai.name}</a>
+          <a href={COLUMNS.family.path}>{COLUMNS.family.name}</a>
+          <a href={COLUMNS.dad.path}>{COLUMNS.dad.name}</a>
+          <a href="/archive/">旧档案</a>
+          <a href="/search/">搜索</a>
+          <a href="/about/">关于</a>
+        </div>
+      </nav>
+      <slot />
+      <footer class="site">
+        <span>廖智海 · zhihai.me · 折腾 AI 的奶爸</span>
+        <div class="links">
+          <a href="/rss.xml">RSS</a>
+          <a href="/archive/">旧档案</a>
+          <a href="/about/">关于</a>
+          <a href="https://github.com/hillerliao">GitHub</a>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

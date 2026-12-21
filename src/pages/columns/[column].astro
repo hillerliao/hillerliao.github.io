@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { COLUMNS, getPosts, postUrl, formatDate, type ColumnKey } from '../../lib/posts';
+
+export function getStaticPaths() {
+  return (Object.keys(COLUMNS) as ColumnKey[]).map((column) => ({ params: { column } }));
+}
+
+const key = Astro.params.column as ColumnKey;
+const meta = COLUMNS[key];
+const posts = (await getPosts()).filter((p) => p.data.column === key);
+---
+
+<Base title={meta.name} description={meta.blurb}>
+  <section class="page-head">
+    <div class="kicker" style={`color:${meta.color}`}>栏目 · {posts.length} 篇</div>
+    <h1>{meta.name}</h1>
+    <p class="intro">{meta.intro}</p>
+  </section>
+  <section class="post-list" style="margin-top:28px">
+    {
+      posts.map((p) => (
+        <article>
+          <time datetime={formatDate(p.data.date)}>{formatDate(p.data.date)}</time>
+          <div>
+            <h3>
+              <a href={postUrl(p)}>{p.data.title}</a>
+            </h3>
+            {p.data.description && <p class="desc">{p.data.description}</p>}
+          </div>
+          <span class="tag">{meta.name}</span>
+        </article>
+      ))
+    }
+  </section>
+</Base>

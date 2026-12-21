@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import { COLUMNS } from '../lib/posts';
+---
+
+<Base title="关于" description="廖智海，折腾 AI 的奶爸，把 AI 用进真实生活——管钱、带娃、过日子。">
+  <section class="page-head">
+    <div class="kicker">ABOUT</div>
+    <h1>关于廖智海</h1>
+  </section>
+  <div class="about-body">
+    <p>
+      我是廖智海，一个折腾 AI 的奶爸。早年在证券和互联网行业做产品，现在把大部分折腾劲儿用在自己家里：
+      让 AI Agent 进家门干活，管一家的账，陪孩子长大。
+    </p>
+    <p>这个博客只有三条线，都是真正在过日子里发生的事：</p>
+    <ul>
+      <li><a href={COLUMNS.ai.path} style="text-decoration:underline">{COLUMNS.ai.name}</a>——{COLUMNS.ai.blurb}</li>
+      <li><a href={COLUMNS.family.path} style="text-decoration:underline">{COLUMNS.family.name}</a>——{COLUMNS.family.blurb}</li>
+      <li><a href={COLUMNS.dad.path} style="text-decoration:underline">{COLUMNS.dad.name}</a>——{COLUMNS.dad.blurb}</li>
+    </ul>
+    <p>
+      博客从 2010 年写到现在，旧文章都在<a href="/archive/" style="text-decoration:underline">旧档案</a>里，
+      从塞班手机一路到 AI Agent，算是一条自己的时间线。
+    </p>
+    <p>
+      订阅：<a href="/rss.xml" style="text-decoration:underline">RSS</a>；
+      代码和折腾记录在 <a href="https://github.com/hillerliao" style="text-decoration:underline">GitHub</a>。
+    </p>
+  </div>
+</Base>

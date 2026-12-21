@@ -1,0 +1,90 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { COLUMNS, getPosts, postUrl, formatDate, columnName } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      newer: posts[i - 1] ?? null,
+      older: posts[i + 1] ?? null,
+    },
+  }));
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const column = post.data.column ? COLUMNS[post.data.column] : null;
+---
+
+<Base title={post.data.title} description={post.data.description}>
+  <article class="post" data-pagefind-body>
+    <header class="post-head">
+      <div class="kicker" style={column ? `color:${column.color}` : undefined}>
+        {column ? <a href={column.path}>{column.name}</a> : <a href="/archive/">旧档案</a>}
+      </div>
+      <h1>{post.data.title}</h1>
+      <div class="post-meta">
+        <time datetime={formatDate(post.data.date)}>{formatDate(post.data.date)}</time>
+        {post.data.updated && <span>更新于 {formatDate(post.data.updated)}</span>}
+        <span>{columnName(post)}</span>
+      </div>
+    </header>
+
+    {
+      toc.length > 2 && (
+        <nav class="toc" aria-label="目录">
+          <b>目录</b>
+          <ul>
+            {toc.map((h) => (
+              <li class={h.depth === 3 ? 'depth-3' : undefined}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      post.data.tags.length > 0 && (
+        <div class="post-tags">
+          {post.data.tags.map((t) => (
+            <a class="tag" href={`/search/?q=${encodeURIComponent(t)}`}>
+              {t}
+            </a>
+          ))}
+        </div>
+      )
+    }
+
+    <nav class="prev-next" aria-label="上一篇下一篇">
+      {
+        older ? (
+          <a href={postUrl(older)}>
+            <span class="label">← 上一篇（更早）</span>
+            <div class="t">{older.data.title}</div>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        newer && (
+          <a class="next" href={postUrl(newer)}>
+            <span class="label">下一篇（更新）→</span>
+            <div class="t">{newer.data.title}</div>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</Base>
