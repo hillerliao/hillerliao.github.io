@@ -5,6 +5,7 @@
 set -uo pipefail
 
 DIR="${1:-dist}"
+[ -d "$DIR" ] || { echo "❌ 检查目录 $DIR 不存在，停止发布。" >&2; exit 1; }
 PATTERN='文章不删|不按技术分类|先认人|不堆满首页|自己的位置|归不进|第二曲线|互联网产品折腾师|玉儿|李雪|WorkBuddy|投资星图|Lorem ipsum|TODO|FIXME'
 
 if grep -RInE "$PATTERN" "$DIR" --include='*.html' ; then
