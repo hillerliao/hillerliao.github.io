@@ -12,7 +12,8 @@
 
 ## 技术栈
 
-Astro 静态站 + Pagefind 站内搜索，GitHub Actions 构建，GitHub Pages 托管。
+Astro 静态站 + Pagefind 站内搜索，本地构建后直部署到 `gh-pages` 分支，
+GitHub Pages 托管。不走 GitHub Actions。
 2026-12 从 Pelican 迁过来，旧文章 URL 全部保留跳转，见 `docs/url-map.md`。
 
 ## 本地开发
@@ -52,25 +53,38 @@ column: ai
 4. 图片放 Obsidian 目录的 `images/` 下，正文里用 `/images/文件名` 引用，
    同步脚本会带到 `public/images/`。
 
-## 发布流程
+## 发布流程（直部署，不走 GitHub Actions）
+
+在 `main` 分支上运行一条命令：
 
 ```bash
 ./publish.sh
 ```
 
-它会：从 Obsidian 同步文章 → 本地构建检查 → 提交 → 推送当前分支。
-**只有推送到 `main` 才会触发 GitHub Actions 部署到 gh-pages**，
-其他分支只做构建检查。
+它会依次：
 
-## 正式上线（合并 astro-redesign 时）
+1. 从 Obsidian 同步文章和图片（Obsidian 目录不在本机时跳过同步，
+   直接构建仓库现有内容）。
+2. `npm run build` 构建，并自检产物里有 `index.html`、`CNAME`、
+   `.nojekyll`、`rss.xml`，缺任何一个就停下不发布。
+3. 提交并推送当前源码分支。
+4. 把 `dist/` 部署到 `gh-pages` 分支（orphan 提交 force push，
+   含 `CNAME` 与 `.nojekyll`）。GitHub Pages 从 `gh-pages` 发布，
+   生效可能需要几分钟。
 
-1. 把 `astro-redesign` 合并到 `main` 并推送。
-2. GitHub Actions 的 `deploy` job 只在 `main` 推送时运行，
-   会把构建产物发到 `gh-pages` 分支，CNAME 仍走仓库 secret `DOMAIN_CNAME`，
-   域名 zhihai.me 不变，不用改 DNS。
-3. 上线后抽查：首页、三栏目、几篇旧文章旧链接（`/{slug}.html` 应跳转到
-   `/posts/{slug}/`）、`/rss.xml`、搜索页。
-4. 旧 Pelican workflow 已随合并删除，不会再有双部署。
+说明：
+
+1. 旧 Pelican 的 GitHub Actions workflow（`pelican.yml`）已于
+   2026-12-21 手动禁用，不会再自动部署；仓库里保留该文件只是留档，
+   不要重新启用，否则它会试图用已删除的 Pelican 内容构建。
+2. `docs/astro-workflow.yml` 是早先准备的 Actions 部署方案，仅留档，
+   当前发布不依赖它。以后若想切回 Actions 部署，再把它移到
+   `.github/workflows/` 并删 `pelican.yml`（需要带 `workflow` scope
+   的 GitHub 授权）。
+3. `public/.nojekyll` 不要删：Astro 的 `_astro/` 资源目录在
+   GitHub Pages 上需要它才不会被 Jekyll 处理掉。
+4. 回滚：`gh-pages` 每次部署都是新提交，旧站提交号记在发布记录里；
+   需要回滚时把 `gh-pages` 分支 force push 回旧提交即可。
 
 ## 目录
 
@@ -78,12 +92,5 @@ column: ai
 2. `src/pages/`：首页、栏目、文章、旧档案、关于、搜索、RSS、旧链接跳转。
 3. `src/data/redirects.json` + `docs/url-map.md`：旧 → 新 URL 对照。
 4. `scripts/migrate_pelican.py`：一次性迁移脚本（留档，一般不用再跑）。
-5. `public/images/`：本地图片；`public/CNAME`：自定义域名。
-
-> 注意：`astro-redesign` 分支推送时，推送账号的 OAuth token 缺 `workflow`
-> scope，GitHub 拒绝了 workflow 文件变更，所以分支里暂时保留旧的
-> `.github/workflows/pelican.yml`（只在 main 触发，分支推送不会部署），
-> Astro 的 workflow 全文在 `docs/astro-workflow.yml`。合并前需把
-> `docs/astro-workflow.yml` 移到 `.github/workflows/astro.yml` 并删除
-> `pelican.yml`（用带 workflow scope 的授权，或在 GitHub 网页上操作），
-> 否则合并到 main 后旧 Pelican workflow 会因 content/ 已删除而构建失败。
+5. `public/images/`：本地图片；`public/CNAME`：自定义域名；
+   `public/.nojekyll`：让 GitHub Pages 原样发布 Astro 产物。
